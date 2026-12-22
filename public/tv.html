@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>מסך לובי</title>
+<style>
+  :root { --bg:#f0f2f5; --card:#fff; --line:#e4e6eb; --text:#1c1e21; --muted:#65676b; --blue:#1877f2; --blue2:#0e5fd0; --soft:#e7f3ff; --ok:#31a24c; }
+  * { box-sizing:border-box; margin:0; }
+  html,body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:"Segoe UI",Heebo,Arial,sans-serif; cursor:none; }
+  .screen { display:grid; grid-template-rows:1fr auto; height:100vh; padding:2vh 1.8vw; gap:2vh; }
+  main { display:grid; grid-template-columns:32% 1fr; gap:1.6vw; min-height:0; }
+  .card { background:var(--card); border-radius:2vh; padding:2vh 1.2vw; min-height:0; box-shadow:0 .2vh .8vh #0000001a; }
+  .side { display:flex; flex-direction:column; gap:1.6vh; min-height:0; }
+  .bname { background:linear-gradient(120deg,var(--blue),var(--blue2)); color:#fff; text-align:center; padding:1.2vh 1vw; box-shadow:0 .4vh 1.6vh #1877f240; }
+  .bname b { font-size:4.6vh; } .bname small { display:block; font-size:2.6vh; opacity:.85; margin-top:.3vh; }
+  .clock { text-align:center; padding:.8vh 1vw 1.2vh; }
+  .clock .t { font-size:11.5vh; line-height:1; font-weight:300; color:var(--blue); font-variant-numeric:tabular-nums; direction:ltr; }
+  .clock .d { display:flex; justify-content:space-between; font-size:2.8vh; color:var(--muted); margin-top:.8vh; }
+  .w-days { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
+  .w-days div { font-size:2.4vh; color:var(--muted); } .w-days b { display:block; font-size:4.6vh; color:var(--text); font-weight:500; margin-top:.3vh; direction:ltr; }
+  .w-days small { display:block; font-size:2.2vh; color:var(--muted); direction:ltr; }
+  .clean { padding:1vh 1vw; }
+  .clean .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:1vh; font-size:2.2vh; font-weight:700; color:var(--blue); }
+  .clean .row span { color:var(--muted); font-weight:400; }
+  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:.35vw; }
+  .week div { text-align:center; padding:.9vh 0; border-radius:1vh; background:var(--bg); color:var(--muted); font-size:2vh; border:2px solid transparent; }
+  .week div.on { background:var(--blue); color:#fff; font-weight:700; } .week div.today { border-color:var(--ok); }
+  .clean .tag { margin-top:1vh; font-size:2.1vh; color:var(--ok); font-weight:700; text-align:center; }
+  .anns { flex:1; display:flex; flex-direction:column; padding:0; overflow:hidden; }
+  .anns h3 { background:var(--blue); color:#fff; font-size:2.4vh; padding:1.3vh 1.2vw; }
+  .anns ul { list-style:none; padding:0; flex:1; display:flex; flex-direction:column; }
+  .anns li { flex:1; display:flex; align-items:center; padding:1vh 1.2vw; font-size:2.2vh; line-height:1.3; border-bottom:1px solid var(--line); transition:opacity .5s; }
+  .anns li:last-child { border-bottom:0; }
+  .stage { position:relative; isolation:isolate; border-radius:2.4vh; overflow:hidden; color:#fff; box-shadow:0 .4vh 1.6vh #0003; }
+  .bg { position:absolute; inset:0; opacity:0; transition:opacity .9s ease; z-index:0; }
+  .bg.on { opacity:1; }
+  .stage::before, .stage::after { content:""; position:absolute; border-radius:50%; background:#ffffff14; }
+  .stage::before, .stage::after { z-index:1; }
+  .stage::before { width:60vh; height:60vh; top:-20vh; left:-14vh; } .stage::after { width:44vh; height:44vh; bottom:-16vh; right:-10vh; }
+  .slide { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:6vh 6vw; z-index:2; transition:opacity .8s ease; }
+  .slide .inner { display:flex; flex-direction:column; align-items:center; text-align:center; width:100%; }
+  .slide .ico { font-size:9vh; margin-bottom:2vh; }
+  .slide .ttl { font-size:4.4vh; font-weight:800; background:#fff; color:var(--blue); padding:.8vh 2.4vw; border-radius:6vh; margin-bottom:4vh; }
+  .slide .txt { font-size:5.2vh; line-height:1.4; font-weight:600; max-width:90%; }
+  .tbl { width:100%; transform-origin:center; }
+  .tbl .tt { font-size:5vh; font-weight:800; margin-bottom:1.2vh; }
+  .tbl .tp { display:inline-block; font-size:3.6vh; font-weight:700; background:#fff; color:var(--blue); padding:.6vh 1.8vw; border-radius:5vh; margin-bottom:2vh; direction:ltr; }
+  .tbl table { width:100%; border-collapse:separate; border-spacing:.7vh; }
+  .tbl th, .tbl td { font-size:3vh; padding:1.3vh .6vw; background:#ffffff26; border-radius:1vh; text-align:center; }
+  .tbl th { background:#ffffff40; font-weight:700; } .tbl th.today { background:var(--ok); }
+  .tbl td.name { text-align:right; font-weight:700; padding-inline:1.2vw; }
+  .tbl td.v { background:#fff; color:var(--blue); font-size:3.4vh; font-weight:800; }
+  footer { display:flex; align-items:center; gap:1.2vw; height:9vh; }
+  #ynet-img { height:100%; max-width:16vw; object-fit:contain; flex:none; background:var(--card); border-radius:2vh; padding:1.2vh 1.2vw; box-shadow:0 .2vh .8vh #0000001a; }
+  footer .tag { background:var(--blue); color:#fff; font-weight:800; padding:.8vh 1.2vw; border-radius:5vh; font-size:2.6vh; flex:none; }
+  .ticker { flex:1; position:relative; overflow:hidden; height:100%; background:var(--card); border-radius:2vh; box-shadow:0 .2vh .8vh #0000001a; direction:ltr; }
+  .ticker .track { position:absolute; top:0; left:0; height:100%; display:flex; align-items:center; white-space:nowrap; font-size:3.4vh; direction:rtl; will-change:transform; }
+  .ticker .track i { color:var(--blue); font-style:normal; margin:0 1.6vw; }
+  .contact { flex:none; background:var(--card); border-radius:2vh; padding:1vh 1.4vw; text-align:center; box-shadow:0 .2vh .8vh #0000001a; }
+  .contact b { display:block; font-size:2.6vh; color:var(--blue); } .contact span { font-size:2.4vh; direction:ltr; unicode-bidi:plaintext; }
+  #urgent { position:fixed; inset:0; z-index:10; background:#d93025; color:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:6vh 6vw; }
+  #urgent .h { font-size:5vh; font-weight:800; background:#fff; color:#d93025; padding:1vh 2.4vw; border-radius:5vh; margin-bottom:5vh; }
+  #urgent .m { font-size:10vh; font-weight:800; line-height:1.3; }
+  #mbtn { position:fixed; bottom:12vh; left:2vw; z-index:5; background:#1c1e21d9; color:#fff; border:0; border-radius:5vh; padding:1.2vh 1.6vw; font-size:2.2vh; cursor:pointer; font-family:inherit; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<div id="urgent" class="hide"><div class="h">⚠️ הודעה דחופה</div><div class="m" id="urgent-text"></div></div>
+<button id="mbtn" class="hide">🔊 לחצו כאן להפעלת מוזיקה</button>
+<div class="screen">
+  <main>
+    <aside class="side">
+      <div class="card bname"><b id="bname"></b><small id="bcity"></small></div>
+      <div class="card clock"><div class="t" id="time"></div><div class="d"><span id="dow"></span><span id="date"></span></div></div>
+      <div class="card" id="weather-card"><div class="w-days" id="w-days"></div></div>
+      <div class="card clean" id="clean-card">
+        <div class="row">ימי ניקיון <span id="clean-time"></span></div>
+        <div class="week" id="week"></div>
+              </div>
+      <div class="card anns"><h3>הודעות לדיירים</h3><ul id="anns"></ul></div>
+    </aside>
+    <section class="stage" id="stage"><div class="slide" id="slide"></div></section>
+  </main>
+  <footer id="foot">
+    <img id="ynet-img" src="/ynet-logo.svg" alt="Ynet" class="hide"><span class="tag" id="ynet-tag">Ynet</span>
+    <div class="ticker" id="ticker"><div class="track" id="track"></div></div>
+    <div class="contact hide" id="contact"><b id="cname"></b><span id="cphone"></span></div>
+  </footer>
+</div>
+<script>
+const DAYS = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const WC = (c) => c===0?'☀️':c<=2?'⛅':c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌦️':'⛈️';
+const ICON = { tip:'💡', fact:'🤔', custom:'📢' };
+const TITLE = { tip:'הטיפ היומי', fact:'הידעת?' };
+let logoOk = false;
+const yi = new Image(); yi.onload = () => { logoOk = true; if (S) renderStatic(); }; yi.src = '/ynet-logo.svg';
+let S = null, version = null, slideIdx = 0, slideTimer = null, annPage = 0, newsKey = '';
+const $ = (id) => document.getElementById(id);
+const today = () => new Date().toLocaleDateString('sv-SE');
+const activeAnns = () => S.announcements.filter((a) => a.active && (!a.until || a.until >= today()));
+
+function tick() {
+  const n = new Date();
+  $('time').textContent = n.toLocaleTimeString('he-IL', { hour:'2-digit', minute:'2-digit' });
+  $('dow').textContent = n.toLocaleDateString('he-IL', { weekday:'long' });
+  $('date').textContent = n.toLocaleDateString('he-IL', { day:'numeric', month:'long', year:'numeric' });
+}
+function renderStatic() {
+  const u = S.urgent && S.urgent.active && S.urgent.text;
+  $('urgent').classList.toggle('hide', !u); $('urgent-text').textContent = u ? S.urgent.text : '';
+  $('bname').textContent = S.buildingName; $('bcity').textContent = S.city;
+  const dow = new Date().getDay();
+  // ניקיון
+  $('clean-card').classList.toggle('hide', !S.cleaning.days.length);
+  $('clean-time').textContent = (S.cleaning.days.includes(new Date().getDay()) ? 'היום 🧹 ' : '') + (S.cleaning.time ? 'בשעה ' + S.cleaning.time : '');
+  $('week').replaceChildren(...DAYS.map((d, i) => { const e = document.createElement('div'); e.textContent = d; if (S.cleaning.days.includes(i)) e.classList.add('on'); if (i === dow) e.classList.add('today'); return e; }));
+  // מזג אוויר
+  const w = S.weather; $('weather-card').classList.toggle('hide', !(S.showWeather && w));
+  if (w) $('w-days').replaceChildren(...w.days.map((d, i) => {
+    const e = document.createElement('div'); const dt = new Date(d.date + 'T12:00:00');
+    e.append(i === 0 ? 'היום' : DAYS[dt.getDay()]); const b = document.createElement('b'); b.textContent = WC(d.code) + ' ' + d.max + '°';
+    const sm = document.createElement('small'); sm.textContent = d.min + '° מינ׳'; e.append(b, sm); return e; }));
+  // יצירת קשר
+  const hasC = S.contactName || S.contactPhone; $('contact').classList.toggle('hide', !hasC);
+  $('cname').textContent = S.contactName || ''; $('cphone').textContent = S.contactPhone || '';
+  // חדשות
+  const showN = S.showNews && S.news && S.news.length;
+  $('ticker').classList.toggle('hide', !showN); $('ynet-tag').classList.toggle('hide', !showN || logoOk); $('ynet-img').classList.toggle('hide', !showN || !logoOk);
+  if (showN) setNews(S.news);
+  renderAnns();
+}
+function renderAnns() {
+  const list = activeAnns(), PER = 3, pages = Math.max(1, Math.ceil(list.length / PER));
+  annPage %= pages;
+  const part = list.length ? list.slice(annPage * PER, annPage * PER + PER) : [{ text: 'אין הודעות כרגע. שיהיה יום נעים! 🌞' }];
+  $('anns').replaceChildren(...part.map((a) => { const li = document.createElement('li'); li.textContent = a.text; return li; }));
+}
+// ---------- שקופיות ----------
+function buildTable(ct) {
+  const wrap = document.createElement('div'); wrap.className = 'tbl';
+  const tt = document.createElement('div'); tt.className = 'tt'; tt.textContent = '🧹 ' + (ct.title || 'ימי ניקיון');
+  wrap.append(tt);
+  if (ct.phone) { const p = document.createElement('div'); p.className = 'tp'; p.textContent = '📞 ' + ct.phone; wrap.append(p); }
+  const cols = [0, 1, 2, 3, 4, 5]; if (ct.rows.some((r) => r.days.includes(6))) cols.push(6);
+  const tb = document.createElement('table'), hr = document.createElement('tr');
+  const th0 = document.createElement('th'); th0.textContent = 'אזור'; hr.append(th0);
+  cols.forEach((c) => { const th = document.createElement('th'); th.textContent = 'יום ' + DAYS[c]; if (c === new Date().getDay()) th.className = 'today'; hr.append(th); });
+  tb.append(hr);
+  ct.rows.forEach((r) => { const tr = document.createElement('tr'); const n = document.createElement('td'); n.className = 'name'; n.textContent = r.name; tr.append(n);
+    cols.forEach((c) => { const td = document.createElement('td'); if (r.days.includes(c)) { td.className = 'v'; td.textContent = '✔'; } tr.append(td); }); tb.append(tr); });
+  wrap.append(tb); return wrap;
+}
+function fitTable(el) {
+  const w = el.firstChild; const room = el.clientHeight * 0.88;
+  if (w.offsetHeight > room) w.style.transform = 'scale(' + (room / w.offsetHeight).toFixed(3) + ')';
+}
+// ---------- רקעים מאוירים לפי נושא (איורים מקוריים, SVG) ----------
+const W = (s) => `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1600 900' preserveAspectRatio='xMidYMid slice'>${s}</svg>`;
+const rnd = (() => { let a = 7; return () => (a = (a * 9301 + 49297) % 233280) / 233280; })();
+const stars = Array.from({ length: 40 }, () => `<circle cx='${(rnd() * 1600) | 0}' cy='${(rnd() * 900) | 0}' r='${(1.5 + rnd() * 4).toFixed(1)}' fill='#fff' fill-opacity='${(0.25 + rnd() * 0.5).toFixed(2)}'/>`).join('');
+const BOLT = "M300 0L120 330H250L180 620L420 250H280Z";
+const DROP = "M0 -70C30 -28 55 6 55 38A55 55 0 1 1 -55 38C-55 6 -30 -28 0 -70Z";
+const STAR = "M0 -46L11 -11L46 0L11 11L0 46L-11 11L-46 0L-11 -11Z";
+const LEAF = "M0 0C40 -90 150 -110 220 -100C200 0 120 90 0 0Z";
+const FLAME = "M0 0C-70 -90 -30 -150 0 -240C50 -160 100 -110 70 -20C45 35 -45 35 0 0Z";
+const THEMES = {
+  tip: { g: 'linear-gradient(135deg,#1877f2,#0a4cb0)' },
+  fact: { g: 'linear-gradient(135deg,#00a6d6,#1877f2)' },
+  custom: { g: 'linear-gradient(135deg,#2a3f78,#1877f2)' },
+  electric: { g: 'linear-gradient(135deg,#091a52,#1877f2)', s: W(`<g fill='none' stroke='#fff' stroke-opacity='.16' stroke-width='6'><path d='M0 160H320L380 220H720'/><path d='M0 330H180L240 390H460'/><path d='M1600 640H1260L1200 580H900'/><path d='M1600 800H1380L1320 740H1100'/></g><g fill='#fff' fill-opacity='.25'><circle cx='720' cy='220' r='14'/><circle cx='460' cy='390' r='14'/><circle cx='900' cy='580' r='14'/><circle cx='1100' cy='740' r='14'/></g><path transform='translate(40 30) scale(1.15)' d='${BOLT}' fill='#ffcc00' fill-opacity='.62'/><path transform='translate(1100 250) scale(1.3)' d='${BOLT}' fill='#ffcc00' fill-opacity='.5'/><circle cx='1400' cy='160' r='90' fill='#ffd23f' fill-opacity='.12'/>`) },
+  water: { g: 'linear-gradient(135deg,#0a4cb0,#00a6d6)', s: W(`<defs><path id='d' d='${DROP}'/></defs><use href='#d' transform='translate(160 200) scale(1.6)' fill='#fff' fill-opacity='.22'/><use href='#d' transform='translate(420 110) scale(.8)' fill='#fff' fill-opacity='.18'/><use href='#d' transform='translate(1380 220) scale(1.9)' fill='#fff' fill-opacity='.2'/><use href='#d' transform='translate(1180 120) scale(.7)' fill='#fff' fill-opacity='.18'/><path d='M0 760C200 700 400 820 600 760S1000 700 1200 760 1500 820 1600 760V900H0Z' fill='#fff' fill-opacity='.14'/><path d='M0 820C220 770 420 870 640 820S1020 770 1240 820 1500 880 1600 830V900H0Z' fill='#fff' fill-opacity='.12'/>`) },
+  clean: { g: 'linear-gradient(135deg,#0e6fd0,#4fc3f7)', s: W(`<defs><path id='s' d='${STAR}'/></defs><g fill='#fff' fill-opacity='.14' stroke='#fff' stroke-opacity='.55' stroke-width='4'><circle cx='150' cy='700' r='90'/><circle cx='330' cy='820' r='45'/><circle cx='90' cy='460' r='38'/><circle cx='1450' cy='230' r='100'/><circle cx='1300' cy='110' r='42'/><circle cx='1500' cy='560' r='60'/><circle cx='1220' cy='760' r='70'/><circle cx='260' cy='150' r='55'/></g><use href='#s' transform='translate(500 110) scale(1.2)' fill='#fff' fill-opacity='.6'/><use href='#s' transform='translate(1100 800) scale(.9)' fill='#fff' fill-opacity='.55'/><use href='#s' transform='translate(1420 420) scale(1.5)' fill='#fff' fill-opacity='.5'/><use href='#s' transform='translate(120 300) scale(.8)' fill='#fff' fill-opacity='.55'/>`) },
+  recycle: { g: 'linear-gradient(135deg,#0a6b4a,#2e9fd8)', s: W(`<defs><path id='l' d='${LEAF}'/></defs><circle cx='1330' cy='450' r='270' fill='none' stroke='#fff' stroke-opacity='.18' stroke-width='28' stroke-dasharray='330 110' stroke-linecap='round'/><circle cx='260' cy='650' r='170' fill='none' stroke='#fff' stroke-opacity='.16' stroke-width='22' stroke-dasharray='210 80' stroke-linecap='round'/><use href='#l' transform='translate(120 160) rotate(-20) scale(1.1)' fill='#fff' fill-opacity='.2'/><use href='#l' transform='translate(1180 760) rotate(-160) scale(.9)' fill='#fff' fill-opacity='.18'/><use href='#l' transform='translate(560 780) rotate(-30) scale(.6)' fill='#fff' fill-opacity='.16'/>`) },
+  fire: { g: 'linear-gradient(135deg,#8e1b14,#e8590c)', s: W(`<defs><path id='f' d='${FLAME}'/></defs><use href='#f' transform='translate(160 900) scale(1.5)' fill='#ffb300' fill-opacity='.3'/><use href='#f' transform='translate(420 900) scale(.9)' fill='#ffd54f' fill-opacity='.28'/><use href='#f' transform='translate(1380 900) scale(1.8)' fill='#ffb300' fill-opacity='.3'/><use href='#f' transform='translate(1130 900) scale(1)' fill='#ffd54f' fill-opacity='.26'/><g fill='#fff' fill-opacity='.1'><circle cx='1300' cy='110' r='70'/><circle cx='1400' cy='70' r='50'/><circle cx='200' cy='110' r='60'/></g>`) },
+  health: { g: 'linear-gradient(135deg,#1b6fe0,#2fb7e8)', s: W(`<circle cx='1300' cy='190' r='150' fill='#ffd54f' fill-opacity='.25'/><circle cx='1300' cy='190' r='95' fill='#ffd54f' fill-opacity='.7'/><path d='M0 700C250 560 500 640 760 560S1250 600 1600 520V900H0Z' fill='#fff' fill-opacity='.14'/><path d='M0 800C300 720 560 800 860 740S1330 740 1600 700V900H0Z' fill='#fff' fill-opacity='.12'/><path d='M120 880C320 780 520 800 700 720' fill='none' stroke='#fff' stroke-opacity='.3' stroke-width='10' stroke-dasharray='26 22' stroke-linecap='round'/>`) },
+  nature: { g: 'linear-gradient(135deg,#0a6e86,#1877f2)', s: W(`<defs><pattern id='h' width='104' height='180' patternUnits='userSpaceOnUse'><path d='M52 0L104 30V90L52 120L0 90V30Z M0 120L52 150V180 M104 120L52 150' fill='none' stroke='#fff' stroke-opacity='.2' stroke-width='5'/></pattern><linearGradient id='m' x1='0' x2='1'><stop offset='0' stop-color='#fff' stop-opacity='0'/><stop offset='1' stop-color='#fff'/></linearGradient><mask id='k'><rect width='1600' height='900' fill='url(#m)'/></mask></defs><rect width='1600' height='900' fill='url(#h)' mask='url(#k)'/>`) },
+  space: { g: 'linear-gradient(135deg,#070b33,#24379a)', s: W(`${stars}<path transform='translate(1290 270)' d='M0 -150A150 150 0 1 0 0 150A110 110 0 1 1 0 -150Z' fill='#fff3b0' fill-opacity='.7'/><circle cx='260' cy='700' r='60' fill='#fff' fill-opacity='.08'/>`) },
+  sea: { g: 'linear-gradient(135deg,#00427a,#1ba3d8)', s: W(`<g fill='none' stroke='#fff' stroke-width='8' stroke-linecap='round'><path d='M0 560C200 500 400 620 600 560S1000 500 1200 560 1500 620 1600 570' stroke-opacity='.2'/><path d='M0 660C220 600 420 720 640 660S1020 600 1240 660 1500 720 1600 670' stroke-opacity='.16'/><path d='M0 760C240 700 440 820 660 760S1040 700 1260 760 1520 820 1600 770' stroke-opacity='.12'/></g><path d='M0 820C220 770 420 870 640 820S1020 770 1240 820 1500 880 1600 830V900H0Z' fill='#fff' fill-opacity='.12'/><g fill='#fff' fill-opacity='.15'><circle cx='1300' cy='200' r='40'/><circle cx='1400' cy='120' r='22'/><circle cx='1230' cy='110' r='14'/></g>`) },
+};
+Object.entries(THEMES).forEach(([k, t]) => {
+  const d = document.createElement('div'); d.className = 'bg' + (k === 'tip' ? ' on' : ''); d.dataset.k = k;
+  d.style.background = (t.s ? `url("data:image/svg+xml,${encodeURIComponent(t.s)}") center/cover no-repeat, ` : '') + t.g;
+  $('stage').insertBefore(d, $('slide'));
+});
+function showSlide() {
+  const ct = S.cleanTable;
+  const list = S.slides.filter((x) => x.active).concat(ct && ct.enabled && ct.rows.length ? [{ type: 'table' }] : []);
+  const st = $('stage'), el = $('slide');
+  if (!list.length) { el.replaceChildren(); return; }
+  const x = list[slideIdx++ % list.length];
+  el.style.opacity = 0;
+  setTimeout(() => {
+    const key = x.type === 'table' ? 'clean' : THEMES[x.theme] ? x.theme : x.type;
+    st.querySelectorAll('.bg').forEach((b) => b.classList.toggle('on', b.dataset.k === key));
+    if (x.type === 'table') { el.replaceChildren(buildTable(ct)); fitTable(el); el.style.opacity = 1; return; }
+    const ico = document.createElement('div'); ico.className = 'ico'; ico.textContent = x.icon || ICON[x.type];
+    const t = document.createElement('div'); t.className = 'ttl'; t.textContent = x.type === 'custom' ? (x.title || 'הודעה') : TITLE[x.type];
+    const tx = document.createElement('div'); tx.className = 'txt'; tx.textContent = x.text;
+    const inner = document.createElement('div'); inner.className = 'inner'; inner.append(ico, t, tx);
+    el.replaceChildren(inner);
+    // התאמת גודל הטקסט לאורך הטיפ, תוך שמירה על יחס קבוע של המסגרת
+    const room = el.clientHeight - el.clientHeight * 0.12;
+    for (let sz = 5.4; sz > 2.6 && inner.offsetHeight > room; sz -= 0.2) tx.style.fontSize = sz + 'vh';
+    el.style.opacity = 1;
+  }, 900);
+}
+// ---------- כותרות נעות ----------
+let tx = 0, tw = 0, cw = 0, last = 0;
+function setNews(items) {
+  const key = items.join('|'); if (key === newsKey) return; newsKey = key;
+  const tr = $('track'); tr.replaceChildren();
+  items.forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; tr.append(s); if (i < items.length - 1) { const d = document.createElement('i'); d.textContent = '●'; tr.append(d); } });
+  requestAnimationFrame(() => { tw = tr.scrollWidth; cw = $('ticker').clientWidth; tx = cw; });
+}
+function anim(ts) {
+  if (!last) last = ts; const dt = (ts - last) / 1000; last = ts;
+  if (tw && cw) { tx -= dt * 110; if (tx < -tw) tx = cw; $('track').style.transform = 'translateX(' + tx + 'px)'; }
+  requestAnimationFrame(anim);
+}
+requestAnimationFrame(anim);
+addEventListener('resize', () => { tw = $('track').scrollWidth; cw = $('ticker').clientWidth; });
+// ---------- מוזיקה ----------
+const audio = new Audio(); let playlist = [], pi = 0, fails = 0;
+const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1]);
+async function loadMusic() { try { playlist = shuffle(await (await fetch('/api/music', { cache:'no-store' })).json()); } catch { /* ממשיכים */ } }
+function nextTrack() { if (!playlist.length) return; pi = (pi + 1) % playlist.length; audio.src = playlist[pi]; audio.play().catch(() => {}); }
+audio.onended = () => { fails = 0; nextTrack(); };
+audio.onerror = () => { if (++fails < 10) setTimeout(nextTrack, 3000); };
+function startMusic() {
+  if (!playlist.length) return;
+  if (!audio.src) audio.src = playlist[pi];
+  audio.play().then(() => $('mbtn').classList.add('hide')).catch(() => $('mbtn').classList.remove('hide'));
+}
+function applyMusic() {
+  const m = S.music || {};
+  audio.volume = Math.min(1, Math.max(0, (m.volume ?? 40) / 100));
+  if (m.enabled && playlist.length) { if (audio.paused) startMusic(); } else { audio.pause(); $('mbtn').classList.add('hide'); }
+}
+['click', 'keydown', 'touchstart'].forEach((e) => addEventListener(e, () => { if (S && S.music && S.music.enabled && audio.paused) startMusic(); }, { passive:true }));
+$('mbtn').onclick = startMusic;
+// ---------- טעינה ----------
+async function refresh() {
+  try {
+    const d = await (await fetch('/api/state', { cache:'no-store' })).json();
+    const first = !S, changed = first || d.updated !== version || d.rotateSeconds !== S.rotateSeconds;
+    S = d; version = d.updated; renderStatic(); applyMusic();
+    if (first) showSlide();
+    if (changed) { clearInterval(slideTimer); slideTimer = setInterval(showSlide, S.rotateSeconds * 1000); }
+  } catch { /* ללא רשת: ממשיכים להציג את המצב האחרון */ }
+}
+setInterval(tick, 1000); tick();
+loadMusic().then(refresh); setInterval(refresh, 30000);
+setInterval(() => { if (S) { annPage++; renderAnns(); } }, 10000);
+</script>
+</body>
+</html>
