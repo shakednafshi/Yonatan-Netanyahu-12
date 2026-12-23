@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניהול מסך הלובי</title>
+<style>
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Segoe UI",Heebo,Arial,sans-serif; background:#f0f2f5; color:#1c1e21; padding:16px; max-width:640px; margin-inline:auto; }
+  h1 { font-size:22px; color:#1877f2; } h2 { font-size:16px; margin:0 0 12px; color:#1877f2; }
+  .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px #0002; }
+  label { display:block; font-size:14px; margin:10px 0 4px; color:#65676b; }
+  input[type=text], input[type=password], input[type=number], input[type=time], input[type=date], textarea, select { width:100%; padding:10px; font-size:16px; border:1px solid #ccd0d5; border-radius:10px; font-family:inherit; background:#fff; }
+  textarea { min-height:70px; resize:vertical; }
+  button { font-size:16px; padding:11px 16px; border:0; border-radius:10px; background:#1877f2; color:#fff; font-family:inherit; cursor:pointer; }
+  button.sec { background:#e7f3ff; color:#1877f2; } button.del { background:#fde7e7; color:#b3261e; padding:8px 12px; }
+  .item { border:1px solid #e4e6eb; border-radius:12px; padding:10px; margin-bottom:10px; }
+  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:8px; }
+  .days { display:flex; gap:6px; flex-wrap:wrap; } .days label { margin:0; display:flex; gap:4px; align-items:center; background:#f0f2f5; padding:8px 12px; border-radius:10px; color:#1c1e21; }
+  .check { display:flex; gap:8px; align-items:center; margin:10px 0 0; color:#1c1e21; }
+  .hint { font-size:13px; color:#65676b; margin:8px 0 0; }
+  #msg { position:fixed; bottom:16px; inset-inline:16px; background:#1c1e21; color:#fff; padding:12px; border-radius:10px; text-align:center; display:none; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<h1>🏢 ניהול מסך הלובי</h1>
+
+<div class="card" id="login">
+  <h2>כניסה</h2>
+  <input type="password" id="pw" placeholder="סיסמה" autocomplete="current-password">
+  <div class="row"><span id="lerr" style="color:#b3261e"></span><button id="go">כניסה</button></div>
+</div>
+
+<div id="app" class="hide">
+  <div class="card" style="border:2px solid #d93025">
+    <h2 style="color:#d93025">🚨 הודעה דחופה (על כל המסך)</h2>
+    <textarea id="utext" placeholder="למשל: תקלה במעלית, נא להשתמש במדרגות"></textarea>
+    <label class="check"><input type="checkbox" id="uactive"> להציג עכשיו על כל המסך</label>
+  </div>
+
+  <div class="card">
+    <h2>הודעות לדיירים (מוצגות יחד בצד)</h2>
+    <div id="anns"></div>
+    <button class="sec" id="add">+ הודעה חדשה</button>
+  </div>
+
+  <div class="card">
+    <h2>שקופיות (השטח הגדול במסך)</h2>
+    <div id="slides"></div>
+    <button class="sec" id="addslide">+ שקופית חדשה</button>
+    <p class="hint">טיפ ו"הידעת" מקבלים כותרת קבועה. בשקופית מותאמת אפשר לכתוב כותרת משלך.</p>
+  </div>
+
+  <div class="card">
+    <h2>טבלת ניקיון וגינון (שקופית)</h2>
+    <label class="check"><input type="checkbox" id="cten"> להציג את הטבלה במסך</label>
+    <label>כותרת</label><input type="text" id="cttitle">
+    <label>טלפון חברת הניקיון</label><input type="text" id="ctphone">
+    <div id="ctrows" style="margin-top:12px"></div>
+    <button class="sec" id="ctadd">+ אזור חדש</button>
+  </div>
+
+  <div class="card">
+    <h2>ימי ניקיון</h2>
+    <div class="days" id="days"></div>
+    <label>שעה</label><input type="time" id="ctime">
+  </div>
+
+  <div class="card">
+    <h2>מוזיקת רקע</h2>
+    <label class="check"><input type="checkbox" id="mon"> מוזיקה פועלת</label>
+    <label>עוצמה: <span id="vol-v"></span></label><input type="range" id="vol" min="0" max="100" style="width:100%">
+    <p class="hint">את קבצי המוזיקה (mp3) מעלים לתיקייה public/music במאגר ב-GitHub. עדיף מוזיקה ללא זכויות יוצרים. בטלוויזיה צריך ללחוץ פעם אחת על כפתור "הפעלת מוזיקה" אחרי שהדף נפתח.</p>
+  </div>
+
+  <div class="card">
+    <h2>פרטי הבניין</h2>
+    <label>שם / כתובת הבניין</label><input type="text" id="bname">
+    <label>עיר (למזג האוויר)</label><input type="text" id="city">
+    <label>שם לפרטי קשר (למטה)</label><input type="text" id="cname" placeholder="ועד הבית">
+    <label>טלפון לתקלות</label><input type="text" id="cphone" placeholder="050-0000000">
+    <label class="check"><input type="checkbox" id="showWeather"> להציג מזג אוויר</label>
+    <label class="check"><input type="checkbox" id="showNews"> להציג חדשות Ynet</label>
+    <label>זמן בין שקופיות (שניות)</label><input type="number" id="rot" min="4" max="60">
+  </div>
+
+  <div class="card">
+    <h2>גיבוי</h2>
+    <div class="row"><button class="sec" id="bk">⬇️ הורדת גיבוי</button><button class="sec" id="rs">⬆️ שחזור מגיבוי</button></div>
+    <input type="file" id="rsf" accept=".json" class="hide">
+  </div>
+
+  <button id="save" style="width:100%;padding:14px">💾 שמירה ועדכון המסך</button>
+  <p style="text-align:center"><a href="/tv" target="_blank">פתיחת מסך הטלוויזיה</a> · <a href="#" id="out">יציאה</a></p>
+</div>
+<div id="msg"></div>
+
+<script>
+const $ = (i) => document.getElementById(i);
+const DN = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+let pw = localStorage.getItem('lobbyPw') || '', D = null;
+const toast = (t) => { const m = $('msg'); m.textContent = t; m.style.display = 'block'; setTimeout(() => m.style.display = 'none', 2500); };
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+
+async function api(method, body) {
+  const r = await fetch('/api/admin/data', { method, headers: { 'x-admin-password': pw, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) throw new Error('401'); return r.json();
+}
+function annRow(a) {
+  const w = el('div', { className: 'item' }); w.dataset.id = a.id;
+  const t = el('textarea', { value: a.text, placeholder: 'תוכן ההודעה' });
+  const u = el('input', { type: 'date', className: 'until', value: a.until || '' });
+  const c = el('input', { type: 'checkbox', checked: a.active, className: 'act' });
+  const d = el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() });
+  w.append(t, el('label', {}, 'להציג עד תאריך (לא חובה)', u), el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
+  return w;
+}
+function slideRow(s) {
+  const w = el('div', { className: 'item' }); w.dataset.id = s.id;
+  const sel = el('select', { className: 'type' }); [['tip', 'טיפ יומי'], ['fact', 'הידעת?'], ['custom', 'שקופית מותאמת']].forEach(([v, n]) => sel.append(el('option', { value: v, textContent: n, selected: s.type === v })));
+  const ti = el('input', { type: 'text', className: 'ttl', value: s.title || '', placeholder: 'כותרת (לשקופית מותאמת)' });
+  const th = el('select', { className: 'theme' }); [['', 'רקע לפי סוג'], ['electric', 'חשמל'], ['water', 'מים'], ['clean', 'ניקיון'], ['recycle', 'מחזור וסביבה'], ['fire', 'אש ובטיחות'], ['health', 'בריאות וספורט'], ['nature', 'טבע וחיות'], ['space', 'חלל'], ['sea', 'ים']].forEach(([v, n]) => th.append(el('option', { value: v, textContent: n, selected: (s.theme || '') === v })));
+  const ic = el('input', { type: 'text', className: 'icon', value: s.icon || '', placeholder: 'אייקון תואם (אימוג׳י, למשל ⚡ 💧 🧯)', maxLength: 8 });
+  const t = el('textarea', { value: s.text, placeholder: 'תוכן' });
+  const c = el('input', { type: 'checkbox', checked: s.active, className: 'act' });
+  const d = el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() });
+  w.append(sel, th, ti, ic, t, el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
+  return w;
+}
+function ctRow(r) {
+  const w = el('div', { className: 'item' });
+  const n = el('input', { type: 'text', className: 'ctn', value: r.name, placeholder: 'שם האזור' });
+  const days = el('div', { className: 'days' }, ...DN.map((d, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: (r.days || []).includes(i) }), d.slice(0, 3))));
+  w.append(n, days, el('div', { className: 'row' }, el('span'), el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() })));
+  return w;
+}
+function fill() {
+  const ct = D.cleanTable || { rows: [] };
+  $('cten').checked = !!ct.enabled; $('cttitle').value = ct.title || ''; $('ctphone').value = ct.phone || '';
+  $('ctrows').replaceChildren(...(ct.rows || []).map(ctRow));
+  $('bname').value = D.buildingName; $('city').value = D.city; $('showWeather').checked = D.showWeather; $('showNews').checked = D.showNews; $('rot').value = D.rotateSeconds;
+  $('cname').value = D.contactName || ''; $('cphone').value = D.contactPhone || '';
+  $('mon').checked = !!D.music?.enabled; $('vol').value = D.music?.volume ?? 40; $('vol-v').textContent = $('vol').value;
+  $('utext').value = D.urgent?.text || ''; $('uactive').checked = !!D.urgent?.active;
+  $('anns').replaceChildren(...D.announcements.map(annRow));
+  $('slides').replaceChildren(...D.slides.map(slideRow));
+  $('days').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: D.cleaning.days.includes(i) }), n)));
+  $('ctime').value = D.cleaning.time;
+}
+function collect() {
+  return {
+    buildingName: $('bname').value, city: $('city').value, showWeather: $('showWeather').checked, showNews: $('showNews').checked, rotateSeconds: $('rot').value,
+    cleanTable: { enabled: $('cten').checked, title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
+    contactName: $('cname').value, contactPhone: $('cphone').value,
+    music: { enabled: $('mon').checked, volume: +$('vol').value },
+    urgent: { text: $('utext').value, active: $('uactive').checked },
+    announcements: [...$('anns').children].map((w) => ({ id: w.dataset.id, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, until: w.querySelector('.until').value })),
+    slides: [...$('slides').children].map((w) => ({ id: w.dataset.id, type: w.querySelector('.type').value, title: w.querySelector('.ttl').value, icon: w.querySelector('.icon').value, theme: w.querySelector('.theme').value, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked })),
+    cleaning: { days: [...$('days').querySelectorAll('input:checked')].map((c) => +c.value), time: $('ctime').value, note: D.cleaning?.note || '' },
+  };
+}
+async function enter() {
+  try { D = await api('GET'); localStorage.setItem('lobbyPw', pw); $('login').classList.add('hide'); $('app').classList.remove('hide'); fill(); }
+  catch { $('lerr').textContent = pw ? 'סיסמה שגויה' : ''; localStorage.removeItem('lobbyPw'); }
+}
+$('go').onclick = () => { pw = $('pw').value; enter(); };
+$('pw').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
+$('add').onclick = () => { const r = annRow({ id: 'n' + Date.now(), text: '', active: true }); $('anns').append(r); r.querySelector('textarea').focus(); };
+$('addslide').onclick = () => { const r = slideRow({ id: 's' + Date.now(), type: 'tip', text: '', active: true }); $('slides').append(r); r.querySelector('textarea').focus(); };
+$('ctadd').onclick = () => { const r = ctRow({ name: '', days: [] }); $('ctrows').append(r); r.querySelector('.ctn').focus(); };
+$('vol').oninput = () => { $('vol-v').textContent = $('vol').value; };
+$('out').onclick = (e) => { e.preventDefault(); localStorage.removeItem('lobbyPw'); location.reload(); };
+$('save').onclick = async () => { try { D = await api('POST', collect()); fill(); toast('נשמר! המסך יתעדכן תוך חצי דקה ✅'); } catch { toast('השמירה נכשלה'); } };
+$('bk').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(D, null, 2)], { type: 'application/json' })); a.download = 'lobby-backup-' + new Date().toISOString().slice(0, 10) + '.json'; a.click(); };
+$('rs').onclick = () => $('rsf').click();
+$('rsf').onchange = async (e) => { try { D = await api('POST', JSON.parse(await e.target.files[0].text())); fill(); toast('הגיבוי שוחזר ✅'); } catch { toast('קובץ גיבוי לא תקין'); } e.target.value = ''; };
+if (pw) enter();
+</script>
+</body>
+</html>
