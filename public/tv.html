@@ -20,18 +20,19 @@
   .w-days { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
   .w-days div { font-size:2.4vh; color:var(--muted); } .w-days b { display:block; font-size:4.6vh; color:var(--text); font-weight:500; margin-top:.3vh; direction:ltr; }
   .w-days small { display:block; font-size:2.2vh; color:var(--muted); direction:ltr; }
-  .clean { padding:1vh 1vw; }
-  .clean .row { display:flex; justify-content:space-between; align-items:center; margin-bottom:1vh; font-size:2.2vh; font-weight:700; color:var(--blue); }
-  .clean .row span { color:var(--muted); font-weight:400; }
-  .week { display:grid; grid-template-columns:repeat(7,1fr); gap:.35vw; }
-  .week div { text-align:center; padding:.9vh 0; border-radius:1vh; background:var(--bg); color:var(--muted); font-size:2vh; border:2px solid transparent; }
+  .clean { padding:1vh .8vw; display:flex; align-items:center; gap:.8vw; }
+  .clean .lbl { flex:none; font-size:2.1vh; font-weight:700; color:var(--blue); line-height:1.2; text-align:center; }
+  .clean .lbl small { display:block; font-weight:400; color:var(--muted); font-size:1.9vh; }
+  .week { flex:1; display:grid; grid-template-columns:repeat(7,1fr); gap:.3vw; }
+  .week div { text-align:center; padding:.8vh 0; border-radius:1vh; background:var(--bg); color:var(--muted); font-size:2vh; border:2px solid transparent; }
   .week div.on { background:var(--blue); color:#fff; font-weight:700; } .week div.today { border-color:var(--ok); }
   .clean .tag { margin-top:1vh; font-size:2.1vh; color:var(--ok); font-weight:700; text-align:center; }
   .anns { flex:1; display:flex; flex-direction:column; padding:0; overflow:hidden; }
   .anns h3 { background:var(--blue); color:#fff; font-size:2.4vh; padding:1.3vh 1.2vw; }
-  .anns ul { list-style:none; padding:0; flex:1; display:flex; flex-direction:column; }
-  .anns li { flex:1; display:flex; align-items:center; padding:1vh 1.2vw; font-size:2.2vh; line-height:1.3; border-bottom:1px solid var(--line); transition:opacity .5s; }
-  .anns li:last-child { border-bottom:0; }
+  .anns ul { list-style:none; margin:0; padding:1.2vh .8vw; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:1.1vh; overflow:hidden; }
+  .anns li { flex:none; background:var(--soft); border-right:.9vh solid var(--blue); border-radius:1.2vh; padding:1.2vh 1vw; font-size:2.5vh; font-weight:600; line-height:1.3; color:#0b2a5c; animation:fadein .6s ease; }
+  @keyframes fadein { from { opacity:0; transform:translateY(.8vh); } to { opacity:1; transform:none; } }
+  .anns h3 { display:flex; align-items:center; gap:.6vw; }
   .stage { position:relative; isolation:isolate; border-radius:2.4vh; overflow:hidden; color:#fff; box-shadow:0 .4vh 1.6vh #0003; }
   .bg { position:absolute; inset:0; opacity:0; transition:opacity .9s ease; z-index:0; }
   .bg.on { opacity:1; }
@@ -76,10 +77,10 @@
       <div class="card clock"><div class="t" id="time"></div><div class="d"><span id="dow"></span><span id="date"></span></div></div>
       <div class="card" id="weather-card"><div class="w-days" id="w-days"></div></div>
       <div class="card clean" id="clean-card">
-        <div class="row">ימי ניקיון <span id="clean-time"></span></div>
+        <div class="lbl"><span id="clean-lbl">ניקיון</span><small id="clean-time"></small></div>
         <div class="week" id="week"></div>
               </div>
-      <div class="card anns"><h3>הודעות לדיירים</h3><ul id="anns"></ul></div>
+      <div class="card anns"><h3>📢 הודעות לדיירים</h3><ul id="anns"></ul></div>
     </aside>
     <section class="stage" id="stage"><div class="slide" id="slide"></div></section>
   </main>
@@ -114,10 +115,12 @@ function renderStatic() {
   const dow = new Date().getDay();
   // ניקיון
   $('clean-card').classList.toggle('hide', !S.cleaning.days.length);
-  $('clean-time').textContent = (S.cleaning.days.includes(new Date().getDay()) ? 'היום 🧹 ' : '') + (S.cleaning.time ? 'בשעה ' + S.cleaning.time : '');
+  $('clean-lbl').textContent = S.cleaning.days.includes(new Date().getDay()) ? '🧹 היום' : 'ימי ניקיון';
+  $('clean-time').textContent = S.cleaning.time || '';
   $('week').replaceChildren(...DAYS.map((d, i) => { const e = document.createElement('div'); e.textContent = d; if (S.cleaning.days.includes(i)) e.classList.add('on'); if (i === dow) e.classList.add('today'); return e; }));
   // מזג אוויר
-  const w = S.weather; $('weather-card').classList.toggle('hide', !(S.showWeather && w));
+  const w = S.weather; $('weather-card').classList.toggle('hide', !S.showWeather);
+  if (S.showWeather && !w) { const m = document.createElement('div'); m.style.cssText = 'grid-column:1/-1;font-size:2.4vh;color:var(--muted)'; m.textContent = 'מזג האוויר יופיע בעוד רגע…'; $('w-days').replaceChildren(m); }
   if (w) $('w-days').replaceChildren(...w.days.map((d, i) => {
     const e = document.createElement('div'); const dt = new Date(d.date + 'T12:00:00');
     e.append(i === 0 ? 'היום' : DAYS[dt.getDay()]); const b = document.createElement('b'); b.textContent = WC(d.code) + ' ' + d.max + '°';
@@ -132,10 +135,16 @@ function renderStatic() {
   renderAnns();
 }
 function renderAnns() {
-  const list = activeAnns(), PER = 3, pages = Math.max(1, Math.ceil(list.length / PER));
-  annPage %= pages;
-  const part = list.length ? list.slice(annPage * PER, annPage * PER + PER) : [{ text: 'אין הודעות כרגע. שיהיה יום נעים! 🌞' }];
-  $('anns').replaceChildren(...part.map((a) => { const li = document.createElement('li'); li.textContent = a.text; return li; }));
+  const ul = $('anns');
+  const list = activeAnns();
+  const items = (list.length ? list : [{ text: 'אין הודעות כרגע. שיהיה יום נעים! 🌞' }]).map((a) => { const li = document.createElement('li'); li.textContent = a.text; return li; });
+  // מחלקים לעמודים לפי הגובה הפנוי: כמה שיותר הודעות יחד, בלי חיתוך
+  ul.replaceChildren(...items);
+  const cs = getComputedStyle(ul), avail = ul.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.rowGap) || 0;
+  const pages = [[]]; let used = 0;
+  items.forEach((li) => { const h = li.offsetHeight; const cur = pages[pages.length - 1]; if (cur.length && used + gap + h > avail) { pages.push([li]); used = h; } else { used += (cur.length ? gap : 0) + h; cur.push(li); } });
+  annPage %= pages.length;
+  ul.replaceChildren(...pages[annPage]);
 }
 // ---------- שקופיות ----------
 function buildTable(ct) {
@@ -216,7 +225,7 @@ function setNews(items) {
 }
 function anim(ts) {
   if (!last) last = ts; const dt = (ts - last) / 1000; last = ts;
-  if (tw && cw) { tx -= dt * 110; if (tx < -tw) tx = cw; $('track').style.transform = 'translateX(' + tx + 'px)'; }
+  if (tw && cw) { tx -= dt * 62; if (tx < -tw) tx = cw; $('track').style.transform = 'translateX(' + tx + 'px)'; }
   requestAnimationFrame(anim);
 }
 requestAnimationFrame(anim);
@@ -241,15 +250,22 @@ function applyMusic() {
 ['click', 'keydown', 'touchstart'].forEach((e) => addEventListener(e, () => { if (S && S.music && S.music.enabled && audio.paused) startMusic(); }, { passive:true }));
 $('mbtn').onclick = startMusic;
 // ---------- טעינה ----------
+function applyState(d) {
+  const first = !S, changed = first || d.updated !== version || d.rotateSeconds !== S.rotateSeconds;
+  S = d; version = d.updated; renderStatic(); applyMusic();
+  if (first) showSlide();
+  if (changed) { clearInterval(slideTimer); slideTimer = setInterval(showSlide, S.rotateSeconds * 1000); }
+}
 async function refresh() {
   try {
     const d = await (await fetch('/api/state', { cache:'no-store' })).json();
-    const first = !S, changed = first || d.updated !== version || d.rotateSeconds !== S.rotateSeconds;
-    S = d; version = d.updated; renderStatic(); applyMusic();
-    if (first) showSlide();
-    if (changed) { clearInterval(slideTimer); slideTimer = setInterval(showSlide, S.rotateSeconds * 1000); }
+    if (!d || !d.announcements) return;
+    applyState(d);
+    try { localStorage.setItem('lobbyState', JSON.stringify(d)); } catch { /* אין אחסון */ }
   } catch { /* ללא רשת: ממשיכים להציג את המצב האחרון */ }
 }
+// הצגה מיידית של המצב האחרון שנשמר, עוד לפני שהשרת מתעורר
+try { const c = localStorage.getItem('lobbyState'); if (c) applyState(JSON.parse(c)); } catch { /* ממשיכים */ }
 setInterval(tick, 1000); tick();
 loadMusic().then(refresh); setInterval(refresh, 30000);
 setInterval(() => { if (S) { annPage++; renderAnns(); } }, 10000);
