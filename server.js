@@ -56,24 +56,55 @@ function save(d) {
 }
 
 // ---------- מזג אוויר (Open-Meteo, חינמי וללא מפתח) ----------
-const cache = new Map();
+const cache = new Map(), inflight = new Map(), errors = {};
+function refresh(key, ttlMs, fn) {
+  if (inflight.has(key)) return inflight.get(key);
+  const p = fn()
+    .then((v) => { cache.set(key, { t: Date.now(), v }); errors[key] = null; return v; })
+    .catch((e) => {
+      errors[key] = e.message; console.error(key, e.message);
+      const old = cache.get(key);
+      cache.set(key, { t: Date.now() - ttlMs + 2 * 60 * 1000, v: old ? old.v : null }); // ניסיון חוזר בעוד 2 דקות
+      return old ? old.v : null;
+    })
+    .finally(() => inflight.delete(key));
+  inflight.set(key, p); return p;
+}
 async function cached(key, ttlMs, fn) {
   const hit = cache.get(key);
   if (hit && Date.now() - hit.t < ttlMs) return hit.v;
-  try { const v = await fn(); cache.set(key, { t: Date.now(), v }); return v; }
-  catch (e) { console.error(key, e.message); return hit ? hit.v : null; }
+  if (hit && hit.v != null) { refresh(key, ttlMs, fn); return hit.v; } // מחזירים מיד את הישן ומרעננים ברקע
+  return refresh(key, ttlMs, fn);
 }
 const getJSON = async (url) => {
-  const r = await fetch(url, { headers: { 'User-Agent': 'lobby-tv/1.0' }, signal: AbortSignal.timeout(10000) });
+  const r = await fetch(url, { headers: { 'User-Agent': 'lobby-tv/1.0' }, signal: AbortSignal.timeout(7000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 };
+// קואורדינטות מובנות לערים נפוצות, כדי לא להיות תלויים בחיפוש לפי שם
+const CITIES = {
+  אשקלון: [31.6688, 34.5743], תלאביב: [32.0853, 34.7818], ירושלים: [31.7683, 35.2137], חיפה: [32.794, 34.9896],
+  בארשבע: [31.253, 34.7915], אשדוד: [31.8044, 34.6553], ראשוןלציון: [31.973, 34.7925],
+  פתחתקווה: [32.084, 34.8878], נתניה: [32.3215, 34.8532], רחובות: [31.8928, 34.8113], חולון: [32.0114, 34.7748],
+  בתים: [32.0172, 34.7479], רמתגן: [32.0684, 34.8248], הרצליה: [32.1663, 34.8436], כפרסבא: [32.178, 34.9076],
+  רעננה: [32.1848, 34.8713], מודיעין: [31.8969, 35.0095], קריתגת: [31.61, 34.7642], נתיבות: [31.4175, 34.5897],
+  שדרות: [31.525, 34.5964], אילת: [29.5577, 34.9519], טבריה: [32.7922, 35.5312], נצרת: [32.6996, 35.3035],
+  עכו: [32.9281, 35.0818], נהריה: [33.0058, 35.0981], קריתשמונה: [33.2075, 35.5696], עפולה: [32.6078, 35.2897],
+  כרמיאל: [32.9191, 35.2923], לוד: [31.9515, 34.8955], רמלה: [31.9279, 34.8625], הודהשרון: [32.1506, 34.8887],
+  ראשהעין: [32.0956, 34.9566], יבנה: [31.8775, 34.7378], גדרה: [31.8136, 34.7798], דימונה: [31.0667, 35.0333], ערד: [31.2589, 35.2128],
+};
+const norm = (c) => String(c || '').replace(/[\s"'׳״\-־,.]/g, '').replace(/יפו$/, '');
 async function getWeather(city) {
   return cached('w:' + city, 15 * 60 * 1000, async () => {
-    const g = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=he`);
-    if (!g.results || !g.results.length) throw new Error('city not found');
-    const { latitude, longitude, name } = g.results[0];
-    const f = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}` +
+    let lat, lon, name = city;
+    const known = CITIES[norm(city)];
+    if (known) [lat, lon] = known;
+    else {
+      const g = await getJSON(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=he&countryCode=IL`);
+      if (!g.results || !g.results.length) throw new Error('city not found: ' + city);
+      ({ latitude: lat, longitude: lon, name } = g.results[0]);
+    }
+    const f = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
       `&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3`);
     return {
       city: name,
@@ -87,7 +118,7 @@ async function getWeather(city) {
 async function getNews() {
   return cached('news', 10 * 60 * 1000, async () => {
     const r = await fetch('https://www.ynet.co.il/Integration/StoryRss2.xml', {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lobby-tv/1.0)' }, signal: AbortSignal.timeout(10000),
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; lobby-tv/1.0)' }, signal: AbortSignal.timeout(7000),
     });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const xml = await r.text();
@@ -143,6 +174,9 @@ function clean(b, old) {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
+    if (url.pathname === '/api/health') {
+      return send(res, 200, { ok: true, time: new Date().toISOString(), errors });
+    }
     if (url.pathname === '/api/state') {
       const d = load();
       const [weather, news] = await Promise.all([d.showWeather ? getWeather(d.city) : null, d.showNews ? getNews() : null]);
@@ -172,5 +206,7 @@ http.createServer(async (req, res) => {
   } catch (e) { console.error(e); send(res, 500, { error: 'server error' }); }
 }).listen(PORT, () => {
   console.log(`Lobby TV running on port ${PORT}`);
+  const warm = () => { const d = load(); if (d.showWeather) getWeather(d.city); if (d.showNews) getNews(); };
+  warm(); setInterval(warm, 5 * 60 * 1000); // מחממים את המטמון כדי שהמסך יטען מהר
   if (ADMIN_PASSWORD === '1234') console.warn('אזהרה: סיסמת ברירת מחדל! הגדר ADMIN_PASSWORD.');
 });
