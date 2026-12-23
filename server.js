@@ -77,7 +77,7 @@ async function cached(key, ttlMs, fn) {
   return refresh(key, ttlMs, fn);
 }
 const getJSON = async (url) => {
-  const r = await fetch(url, { headers: { 'User-Agent': 'lobby-tv/1.0' }, signal: AbortSignal.timeout(7000) });
+  const r = await fetch(url, { headers: { 'User-Agent': 'lobby-tv/1.0 github.com/lobby-tv-building-committee' }, signal: AbortSignal.timeout(7000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return r.json();
 };
@@ -94,6 +94,48 @@ const CITIES = {
   ראשהעין: [32.0956, 34.9566], יבנה: [31.8775, 34.7378], גדרה: [31.8136, 34.7798], דימונה: [31.0667, 35.0333], ערד: [31.2589, 35.2128],
 };
 const norm = (c) => String(c || '').replace(/[\s"'׳״\-־,.]/g, '').replace(/יפו$/, '');
+async function omForecast(lat, lon) {
+  const f = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3`);
+  return {
+    now: { temp: Math.round(f.current.temperature_2m), code: f.current.weather_code, wind: Math.round(f.current.wind_speed_10m) },
+    days: f.daily.time.map((t, i) => ({ date: t, max: Math.round(f.daily.temperature_2m_max[i]), min: Math.round(f.daily.temperature_2m_min[i]), code: f.daily.weather_code[i] })),
+  };
+}
+// שירות גיבוי: המכון המטאורולוגי הנורבגי (met.no)
+function metCode(sym) {
+  const s = String(sym || '').replace(/_(day|night|polartwilight)$/, '');
+  if (s.includes('thunder')) return 95;
+  if (s.includes('sleet')) return 67;
+  if (s.includes('snow')) return 71;
+  if (s.startsWith('heavyrain')) return 65;
+  if (s.includes('rain')) return 61;
+  if (s === 'fog') return 45;
+  const m = { clearsky: 0, fair: 1, partlycloudy: 2, cloudy: 3 };
+  return m[s] !== undefined ? m[s] : 3;
+}
+async function metForecast(lat, lon) {
+  const f = await getJSON(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`);
+  const ts = f.properties.timeseries;
+  const dFmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem', year: 'numeric', month: '2-digit', day: '2-digit' });
+  const hFmt = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Jerusalem', hour: '2-digit', hour12: false });
+  const byDay = new Map();
+  for (const e of ts) {
+    const t = new Date(e.time); const day = dFmt.format(t); const hour = parseInt(hFmt.format(t), 10) % 24;
+    if (!byDay.has(day)) byDay.set(day, []);
+    byDay.get(day).push({ hour, temp: e.data.instant.details.air_temperature, sym: (e.data.next_1_hours || e.data.next_6_hours || {}).summary });
+  }
+  const days = [...byDay.keys()].sort().slice(0, 3).map((day) => {
+    const a = byDay.get(day); const temps = a.map((x) => x.temp);
+    const pick = a.filter((x) => x.sym).sort((x, y) => Math.abs(x.hour - 12) - Math.abs(y.hour - 12))[0];
+    return { date: day, max: Math.round(Math.max(...temps)), min: Math.round(Math.min(...temps)), code: metCode(pick && pick.sym && pick.sym.symbol_code) };
+  });
+  const cur = ts[0].data;
+  return {
+    now: { temp: Math.round(cur.instant.details.air_temperature), code: metCode(((cur.next_1_hours || cur.next_6_hours || {}).summary || {}).symbol_code), wind: Math.round((cur.instant.details.wind_speed || 0) * 3.6) },
+    days,
+  };
+}
 async function getWeather(city) {
   return cached('w:' + city, 15 * 60 * 1000, async () => {
     let lat, lon, name = city;
@@ -104,13 +146,13 @@ async function getWeather(city) {
       if (!g.results || !g.results.length) throw new Error('city not found: ' + city);
       ({ latitude: lat, longitude: lon, name } = g.results[0]);
     }
-    const f = await getJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-      `&current=temperature_2m,weather_code,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=3`);
-    return {
-      city: name,
-      now: { temp: Math.round(f.current.temperature_2m), code: f.current.weather_code, wind: Math.round(f.current.wind_speed_10m) },
-      days: f.daily.time.map((t, i) => ({ date: t, max: Math.round(f.daily.temperature_2m_max[i]), min: Math.round(f.daily.temperature_2m_min[i]), code: f.daily.weather_code[i] })),
-    };
+    let data;
+    try { data = await omForecast(lat, lon); }
+    catch (e1) {
+      try { data = await metForecast(lat, lon); }
+      catch (e2) { throw new Error('open-meteo: ' + e1.message + ' | met.no: ' + e2.message); }
+    }
+    return { city: name, ...data };
   });
 }
 
