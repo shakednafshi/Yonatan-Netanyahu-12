@@ -11,26 +11,28 @@
   .screen { display:grid; grid-template-rows:1fr auto; height:100vh; padding:2vh 1.8vw; gap:2vh; }
   main { display:grid; grid-template-columns:32% 1fr; gap:1.6vw; min-height:0; }
   .card { background:var(--card); border-radius:2vh; padding:2vh 1.2vw; min-height:0; box-shadow:0 .2vh .8vh #0000001a; }
-  .side { display:flex; flex-direction:column; gap:1.6vh; min-height:0; }
-  .bname { background:linear-gradient(120deg,var(--blue),var(--blue2)); color:#fff; text-align:center; padding:1.2vh 1vw; box-shadow:0 .4vh 1.6vh #1877f240; }
-  .bname b { font-size:4.6vh; } .bname small { display:block; font-size:2.6vh; opacity:.85; margin-top:.3vh; }
-  .clock { text-align:center; padding:.8vh 1vw 1.2vh; }
-  .clock .t { font-size:11.5vh; line-height:1; font-weight:300; color:var(--blue); font-variant-numeric:tabular-nums; direction:ltr; }
-  .clock .d { display:flex; justify-content:space-between; font-size:2.8vh; color:var(--muted); margin-top:.8vh; }
+  .side { display:flex; flex-direction:column; gap:1.2vh; min-height:0; }
+  .bname { background:linear-gradient(120deg,var(--blue),var(--blue2)); color:#fff; text-align:center; padding:.8vh 1vw; box-shadow:0 .4vh 1.6vh #1877f240; }
+  .bname b { font-size:4.1vh; } .bname small { display:block; font-size:2.3vh; opacity:.85; margin-top:.3vh; }
+  .clock { text-align:center; padding:.5vh 1vw .9vh; }
+  .clock .t { font-size:9.6vh; line-height:1; font-weight:300; color:var(--blue); font-variant-numeric:tabular-nums; direction:ltr; }
+  .clock .d { display:flex; justify-content:space-between; font-size:2.4vh; color:var(--muted); margin-top:.4vh; }
   .w-days { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
-  .w-days div { font-size:2.4vh; color:var(--muted); } .w-days b { display:block; font-size:4.6vh; color:var(--text); font-weight:500; margin-top:.3vh; direction:ltr; }
-  .w-days small { display:block; font-size:2.2vh; color:var(--muted); direction:ltr; }
-  .clean { padding:1vh .8vw; display:flex; align-items:center; gap:.8vw; }
-  .clean .lbl { flex:none; font-size:2.1vh; font-weight:700; color:var(--blue); line-height:1.2; text-align:center; }
+  .w-days div { font-size:2.1vh; color:var(--muted); } .w-days b { display:block; font-size:3.8vh; color:var(--text); font-weight:500; margin-top:.3vh; direction:ltr; }
+  .w-days small { display:block; font-size:1.9vh; color:var(--muted); direction:ltr; }
+  .clean { padding:.7vh .8vw; display:flex; align-items:center; gap:.8vw; }
+  .clean .lbl { flex:none; font-size:1.9vh; font-weight:700; color:var(--blue); line-height:1.2; text-align:center; }
   .clean .lbl small { display:block; font-weight:400; color:var(--muted); font-size:1.9vh; }
   .week { flex:1; display:grid; grid-template-columns:repeat(7,1fr); gap:.3vw; }
-  .week div { text-align:center; padding:.8vh 0; border-radius:1vh; background:var(--bg); color:var(--muted); font-size:2vh; border:2px solid transparent; }
+  .week div { text-align:center; padding:.55vh 0; border-radius:1vh; background:var(--bg); color:var(--muted); font-size:1.8vh; border:2px solid transparent; }
   .week div.on { background:var(--blue); color:#fff; font-weight:700; } .week div.today { border-color:var(--ok); }
   .clean .tag { margin-top:1vh; font-size:2.1vh; color:var(--ok); font-weight:700; text-align:center; }
   .anns { flex:1; display:flex; flex-direction:column; padding:0; overflow:hidden; }
   .anns h3 { background:var(--blue); color:#fff; font-size:2.4vh; padding:1.3vh 1.2vw; }
-  .anns ul { list-style:none; margin:0; padding:1.2vh .8vw; flex:1; min-height:0; display:flex; flex-direction:column; justify-content:center; gap:1.1vh; overflow:hidden; }
-  .anns li { flex:none; background:var(--soft); border-right:.9vh solid var(--blue); border-radius:1.2vh; padding:1.2vh 1vw; font-size:2.5vh; font-weight:600; line-height:1.3; color:#0b2a5c; animation:fadein .6s ease; }
+  .anns ul { list-style:none; margin:0; padding:0 .8vw; flex:1; min-height:0; position:relative; overflow:hidden; display:flex; flex-direction:column; justify-content:center;
+    -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 5%,#000 95%,transparent 100%); mask-image:linear-gradient(to bottom,transparent 0,#000 5%,#000 95%,transparent 100%); }
+  .anns .rtrack { display:flex; flex-direction:column; gap:1.1vh; will-change:transform; }
+  .anns li { flex:none; background:var(--soft); border-right:.9vh solid var(--blue); border-radius:1.2vh; padding:1.1vh 1vw; font-size:2.4vh; font-weight:600; line-height:1.3; color:#0b2a5c; }
   @keyframes fadein { from { opacity:0; transform:translateY(.8vh); } to { opacity:1; transform:none; } }
   .anns h3 { display:flex; align-items:center; gap:.6vw; }
   .stage { position:relative; isolation:isolate; border-radius:2.4vh; overflow:hidden; color:#fff; box-shadow:0 .4vh 1.6vh #0003; }
@@ -134,18 +136,34 @@ function renderStatic() {
   if (showN) setNews(S.news);
   renderAnns();
 }
+// הודעות: גלילה איטית מלמטה למעלה ("רולאפ"). מהירות ב-vh לשנייה, אפשר לשנות כאן
+const ANN_SPEED = 2.2;
+let annSig = '', annY = 0, annLoop = 0, annRoll = false;
 function renderAnns() {
   const ul = $('anns');
   const list = activeAnns();
-  const items = (list.length ? list : [{ text: 'אין הודעות כרגע. שיהיה יום נעים! 🌞' }]).map((a) => { const li = document.createElement('li'); li.textContent = a.text; return li; });
-  // מחלקים לעמודים לפי הגובה הפנוי: כמה שיותר הודעות יחד, בלי חיתוך
-  ul.replaceChildren(...items);
-  const cs = getComputedStyle(ul), avail = ul.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), gap = parseFloat(cs.rowGap) || 0;
-  const pages = [[]]; let used = 0;
-  items.forEach((li) => { const h = li.offsetHeight; const cur = pages[pages.length - 1]; if (cur.length && used + gap + h > avail) { pages.push([li]); used = h; } else { used += (cur.length ? gap : 0) + h; cur.push(li); } });
-  annPage %= pages.length;
-  ul.replaceChildren(...pages[annPage]);
+  const texts = (list.length ? list : [{ text: 'אין הודעות כרגע. שיהיה יום נעים! 🌞' }]).map((a) => a.text);
+  const sig = texts.join('\u0001') + '|' + ul.clientHeight;
+  if (sig === annSig) return;           // לא מאפסים את הגלילה בכל רענון נתונים
+  annSig = sig; annY = 0;
+  const track = document.createElement('div'); track.className = 'rtrack';
+  const add = () => texts.forEach((t) => { const li = document.createElement('li'); li.textContent = t; track.append(li); });
+  add(); ul.replaceChildren(track);
+  annRoll = track.offsetHeight > ul.clientHeight;
+  ul.style.justifyContent = annRoll ? 'flex-start' : 'center';
+  if (annRoll) { add(); annLoop = track.children[texts.length].offsetTop - track.children[0].offsetTop; }
+  else track.style.transform = '';
 }
+let annLast = 0;
+function annTick(ts) {
+  const dt = Math.min(0.1, (ts - annLast) / 1000 || 0); annLast = ts;
+  if (annRoll) {
+    const tr = document.querySelector('#anns .rtrack');
+    if (tr) { annY += dt * ANN_SPEED * innerHeight / 100; if (annY >= annLoop) annY -= annLoop; tr.style.transform = 'translateY(' + (-annY) + 'px)'; }
+  }
+  requestAnimationFrame(annTick);
+}
+requestAnimationFrame(annTick);
 // ---------- שקופיות ----------
 function buildTable(ct) {
   const wrap = document.createElement('div'); wrap.className = 'tbl';
@@ -268,7 +286,6 @@ async function refresh() {
 try { const c = localStorage.getItem('lobbyState'); if (c) applyState(JSON.parse(c)); } catch { /* ממשיכים */ }
 setInterval(tick, 1000); tick();
 loadMusic().then(refresh); setInterval(refresh, 30000);
-setInterval(() => { if (S) { annPage++; renderAnns(); } }, 10000);
 </script>
 </body>
 </html>
