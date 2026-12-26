@@ -120,7 +120,7 @@ function slideRow(s) {
   const w = el('div', { className: 'item' }); w.dataset.id = s.id;
   const sel = el('select', { className: 'type' }); [['tip', 'טיפ יומי'], ['fact', 'הידעת?'], ['custom', 'שקופית מותאמת']].forEach(([v, n]) => sel.append(el('option', { value: v, textContent: n, selected: s.type === v })));
   const ti = el('input', { type: 'text', className: 'ttl', value: s.title || '', placeholder: 'כותרת (לשקופית מותאמת)' });
-  const th = el('select', { className: 'theme' }); [['', 'רקע לפי סוג'], ['electric', 'חשמל'], ['water', 'מים'], ['clean', 'ניקיון'], ['recycle', 'מחזור וסביבה'], ['fire', 'אש ובטיחות'], ['health', 'בריאות וספורט'], ['nature', 'טבע וחיות'], ['space', 'חלל'], ['sea', 'ים']].forEach(([v, n]) => th.append(el('option', { value: v, textContent: n, selected: (s.theme || '') === v })));
+  const th = el('select', { className: 'theme' }); [['', 'רקע לפי סוג'], ['electric', 'חשמל'], ['water', 'מים'], ['clean', 'ניקיון'], ['recycle', 'מחזור וסביבה'], ['fire', 'אש ובטיחות'], ['health', 'בריאות וספורט'], ['nature', 'טבע וחיות'], ['honey', 'דבורים ודבש'], ['space', 'חלל'], ['sea', 'ים']].forEach(([v, n]) => th.append(el('option', { value: v, textContent: n, selected: (s.theme || '') === v })));
   const ic = el('input', { type: 'text', className: 'icon', value: s.icon || '', placeholder: 'אייקון תואם (אימוג׳י, למשל ⚡ 💧 🧯)', maxLength: 8 });
   const t = el('textarea', { value: s.text, placeholder: 'תוכן' });
   const c = el('input', { type: 'checkbox', checked: s.active, className: 'act' });

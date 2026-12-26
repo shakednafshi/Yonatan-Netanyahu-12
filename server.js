@@ -36,7 +36,7 @@ const DEFAULTS = {
     { id: 't2', type: 'tip', theme: 'water', icon: '💧', title: '', text: 'סגרו את הברז בזמן צחצוח שיניים. זה חוסך הרבה מים לאורך השנה.', active: true },
     { id: 'f2', type: 'fact', theme: 'sea', icon: '🌊', title: '', text: 'ים המלח הוא הנקודה הנמוכה ביותר ביבשה על פני כדור הארץ.', active: true },
     { id: 't3', type: 'tip', theme: 'recycle', icon: '♻️', title: '', text: 'הפרידו אריזות, נייר וזכוכית לפחי המחזור המתאימים בבניין.', active: true },
-    { id: 'f3', type: 'fact', theme: 'nature', icon: '🐝', title: '', text: 'לדבורה יש חמש עיניים.', active: true },
+    { id: 'f3', type: 'fact', theme: 'honey', icon: '🐝', title: '', text: 'לדבורה יש חמש עיניים.', active: true },
     { id: 't4', type: 'tip', theme: 'health', icon: '🚶', title: '', text: 'הליכה של חצי שעה ביום טובה ללב ולמצב הרוח.', active: true },
     { id: 'f4', type: 'fact', theme: 'space', icon: '🌙', title: '', text: 'הירח מתרחק מכדור הארץ בכ־3.8 סנטימטרים בכל שנה.', active: true },
   ],
@@ -203,7 +203,7 @@ function clean(b, old) {
     contactName: s(b.contactName, 40),
     contactPhone: s(b.contactPhone, 30),
     music: { enabled: !!b.music?.enabled, volume: Number.isFinite(Number(b.music?.volume)) ? Math.min(100, Math.max(0, Number(b.music.volume))) : 40 },
-    slides: (Array.isArray(b.slides) ? b.slides : []).slice(0, 100).map((x, i) => ({ id: s(x.id || i, 40), type: ['tip', 'fact', 'custom'].includes(x.type) ? x.type : 'custom', title: s(x.title, 60), icon: s(x.icon, 8), theme: ['electric','water','clean','recycle','fire','health','nature','space','sea'].includes(x.theme) ? x.theme : '', text: s(x.text, 500), active: !!x.active })).filter((x) => x.text.trim()),
+    slides: (Array.isArray(b.slides) ? b.slides : []).slice(0, 100).map((x, i) => ({ id: s(x.id || i, 40), type: ['tip', 'fact', 'custom'].includes(x.type) ? x.type : 'custom', title: s(x.title, 60), icon: s(x.icon, 8), theme: ['electric','water','clean','recycle','fire','health','nature','honey','space','sea'].includes(x.theme) ? x.theme : '', text: s(x.text, 500), active: !!x.active })).filter((x) => x.text.trim()),
     cleaning: {
       days: (Array.isArray(b.cleaning?.days) ? b.cleaning.days : []).map(Number).filter((n) => n >= 0 && n <= 6),
       time: s(b.cleaning?.time, 10),
