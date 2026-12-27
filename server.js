@@ -25,7 +25,7 @@ const DEFAULTS = {
       { name: 'מעליות', days: [0, 1, 2, 3, 4, 5] },
     ],
   },
-  contactName: 'ועד הבית',
+  contactName: '',
   contactPhone: '',
   music: { enabled: true, volume: 40 },
   slides: [
@@ -41,8 +41,8 @@ const DEFAULTS = {
     { id: 'f4', type: 'fact', theme: 'space', icon: '🌙', title: '', text: 'הירח מתרחק מכדור הארץ בכ־3.8 סנטימטרים בכל שנה.', active: true },
   ],
   urgent: { text: '', active: false },
-  announcements: [{ id: '1', text: 'ברוכים הבאים! כאן יופיעו הודעות הוועד.', active: true }],
-  cleaning: { days: [0, 1, 2, 3, 4], time: '08:00', note: '' },
+  announcements: [{ id: "1", text: "הבניין מצולם ומוקלט 24/7", active: true, until: '' }, { id: "n1798054910570", text: "אנא אקפידו לא להחנות במעברים ובאזורים המסומנים.", active: true, until: '' }, { id: "n1798086839897", text: "השטחים המשותפים מתוחזקים עבור כולנו – נשמח לשמור יחד על לובי, מעלית וחדר מדרגות נקיים ומסודרים.", active: true, until: '' }, { id: "n1798086907522", text: "נא לא לשחק משחקי כדור בלובי הבניין.", active: true, until: '' }, { id: "n1798086948413", text: "בהתאם להוראות בטיחות וכיבוי אש, נא לפנות ציוד מחדרי המדרגות.", active: true, until: '' }, { id: "n1798087039901", text: "אריזות וקרטונים גדולים – נא להוריד ישירות לפחים הייעודיים ולא להשאיר בחדר המדרגות או בלובי.", active: true, until: '' }, { id: "n1798097086195", text: "בימים גשומים מומלץ לנער מטריות בכניסה וללכת בזהירות על הרצפה הרטובה בלובי.", active: true, until: '' }, { id: "n1798098114465", text: "ברוכים הבאים ליונתן נתניהו 12. מאחלים לכולנו יום שקט, נעים ומלא בשכנות טובה.", active: true, until: '' }],
+  cleaning: { days: [0, 1, 2, 3, 4], time: '07:00', note: '' },
   updated: Date.now(),
 };
 
@@ -174,7 +174,7 @@ async function getNews() {
 }
 
 // ---------- שרת ----------
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.wav': 'audio/wav' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.m4a': 'audio/mp4', '.wav': 'audio/wav' };
 const send = (res, code, body, type = 'application/json; charset=utf-8') => {
   res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -244,7 +244,7 @@ http.createServer(async (req, res) => {
       res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${buf.length}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
       return res.end(buf.subarray(start, end + 1));
     }
-    send(res, 200, buf, type);
+    res.writeHead(200, { 'Content-Type': type, 'Cache-Control': type.startsWith('image/jpeg') ? 'public, max-age=86400' : 'no-store' }); return res.end(buf);
   } catch (e) { console.error(e); send(res, 500, { error: 'server error' }); }
 }).listen(PORT, () => {
   console.log(`Lobby TV running on port ${PORT}`);
