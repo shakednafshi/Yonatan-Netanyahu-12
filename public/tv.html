@@ -160,20 +160,15 @@ function renderAnns() {
   add(); ul.replaceChildren(track);
   annRoll = track.offsetHeight > ul.clientHeight;
   ul.style.justifyContent = annRoll ? 'flex-start' : 'center';
-  if (annRoll) { add(); annLoop = track.children[texts.length].offsetTop - track.children[0].offsetTop; }
-  else track.style.transform = '';
+  if (annRoll) { add(); annLoop = track.children[texts.length].offsetTop - track.children[0].offsetTop; startRoll(track); }
 }
-let annLast = 0;
-function annTick(ts) {
-  if (ts - annLast < 32) { requestAnimationFrame(annTick); return; }
-  const dt = Math.min(0.1, (ts - annLast) / 1000 || 0); annLast = ts;
-  if (annRoll) {
-    const tr = document.querySelector('#anns .rtrack');
-    if (tr) { annY += dt * ANN_SPEED * innerHeight / 100; if (annY >= annLoop) annY -= annLoop; tr.style.transform = 'translate3d(0,' + (-Math.round(annY)) + 'px,0)'; }
-  }
-  requestAnimationFrame(annTick);
+// הגלילה רצה כאנימציית CSS (על כרטיס המסך) ולכן חלקה גם בטלוויזיות חלשות
+const rollStyle = document.createElement('style'); document.head.append(rollStyle);
+function startRoll(track) {
+  const px = ANN_SPEED * innerHeight / 100;
+  rollStyle.textContent = '@keyframes annroll{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-' + annLoop + 'px,0)}}';
+  track.style.animation = 'annroll ' + (annLoop / px).toFixed(2) + 's linear infinite';
 }
-requestAnimationFrame(annTick);
 // ---------- שקופיות ----------
 function buildTable(ct) {
   const wrap = document.createElement('div'); wrap.className = 'tbl';
@@ -268,17 +263,17 @@ function setNews(items) {
   const key = items.join('|'); if (key === newsKey) return; newsKey = key;
   const tr = $('track'); tr.replaceChildren();
   items.forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; tr.append(s); if (i < items.length - 1) { const d = document.createElement('i'); d.textContent = '●'; tr.append(d); } });
-  requestAnimationFrame(() => { tw = tr.scrollWidth; cw = $('ticker').clientWidth; tx = cw; });
+  requestAnimationFrame(startTicker);
 }
-function anim(ts) {
-  if (!last) last = ts;
-  if (ts - last < 32) { requestAnimationFrame(anim); return; }
-  const dt = (ts - last) / 1000; last = ts;
-  if (tw && cw) { tx -= dt * 62; if (tx < -tw) tx = cw; $('track').style.transform = 'translate3d(' + Math.round(tx) + 'px,0,0)'; }
-  requestAnimationFrame(anim);
+const tickStyle = document.createElement('style'); document.head.append(tickStyle);
+function startTicker() {
+  const tr = $('track'); tw = tr.scrollWidth; cw = $('ticker').clientWidth;
+  if (!tw || !cw) return;
+  tickStyle.textContent = '@keyframes tkr{from{transform:translate3d(' + cw + 'px,0,0)}to{transform:translate3d(-' + tw + 'px,0,0)}}';
+  tr.style.animation = 'tkr ' + ((tw + cw) / 62).toFixed(1) + 's linear infinite';
 }
-requestAnimationFrame(anim);
-addEventListener('resize', () => { tw = $('track').scrollWidth; cw = $('ticker').clientWidth; });
+addEventListener('resize', () => { startTicker(); renderAnnsForce(); });
+function renderAnnsForce() { annSig = ''; if (S) renderAnns(); }
 // ---------- מוזיקה ----------
 const audio = new Audio(); let playlist = [], pi = 0, fails = 0;
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1]);
