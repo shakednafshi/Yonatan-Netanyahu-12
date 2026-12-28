@@ -237,7 +237,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, sh1:1, table:1 };
-const PIC_VER = '20261228s'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228t'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -254,10 +254,10 @@ function tableBox(ct, el, done) {
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight;
   // תמונת הטבלה היא 4:3. היא ממלאת את הבמה, והמרווח הקטן שנשאר במסכים רחבים מתמזג עם רקע מטושטש של אותה תמונה
   const SRC = '/slides/table.jpg', AR = 4 / 3, RW = 2212, RH = 1659;
-  const bw = Math.min(Math.max(W, H * AR), H * 1.55), bh = bw / AR;
+  const bw = Math.min(Math.max(W, H * AR), H * 1.78), bh = bw / AR;
   const box = document.createElement('div'); box.className = 'tbox';
   box.style.cssText = 'width:' + bw + 'px;height:' + bh + 'px;left:' + (W - bw) / 2 + 'px;top:' + (H - bh) / 2 + 'px';
-  if (bw < W - 2) { const mk = 'linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)'; box.style.webkitMaskImage = mk; box.style.maskImage = mk; } // קצוות רכים מול הרקע המטושטש
+  if (bw < W - 2) { const mk = 'linear-gradient(90deg,transparent,#000 2.5%,#000 97.5%,transparent)'; box.style.webkitMaskImage = mk; box.style.maskImage = mk; } // קצוות רכים מול הרקע המטושטש
   const img = new Image(); img.alt = '';
   img.onerror = () => done(false);
   img.onload = () => {
