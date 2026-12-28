@@ -235,7 +235,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
-const PIC_VER = '20261228j'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228k'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -319,7 +319,7 @@ const tickStyle = document.createElement('style'); document.head.append(tickStyl
 function startTicker() {
   const tr = $('track'); tw = tr.scrollWidth; cw = $('ticker').clientWidth;
   if (!tw || !cw) return;
-  tickStyle.textContent = '@keyframes tkr{from{transform:translate3d(' + cw + 'px,0,0)}to{transform:translate3d(-' + tw + 'px,0,0)}}';
+  tickStyle.textContent = '@keyframes tkr{from{transform:translate3d(-' + tw + 'px,0,0)}to{transform:translate3d(' + cw + 'px,0,0)}}';
   tr.style.animation = 'tkr ' + ((tw + cw) / 62).toFixed(1) + 's linear infinite';
 }
 addEventListener('resize', () => { startTicker(); renderAnnsForce(); });
