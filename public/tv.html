@@ -70,6 +70,11 @@
   #urgent .h { font-size:5vh; font-weight:800; background:#fff; color:#d93025; padding:1vh 2.4vw; border-radius:5vh; margin-bottom:5vh; }
   #urgent .m { font-size:10vh; font-weight:800; line-height:1.3; }
   #mbtn { position:fixed; bottom:12vh; left:2vw; z-index:5; background:#1c1e21d9; color:#fff; border:0; border-radius:5vh; padding:1.2vh 1.6vw; font-size:2.2vh; cursor:pointer; font-family:inherit; }
+  .tbox { position:absolute; z-index:4; }
+  .tbox .tbimg { position:absolute; inset:0; width:100%; height:100%; }
+  .tbox .cp { position:absolute; background-size:100% 100%; border-radius:1.4%; }
+  .tbox .cp.yes { background-image:url(/slides/cell-yes.png); } .tbox .cp.no { background-image:url(/slides/cell-no.png); }
+  .tbox .tdy { position:absolute; border:.5vh solid #22c55e; border-radius:1.6%; box-shadow:0 0 1.4vh #22c55eaa; box-sizing:border-box; }
   .tpanel { position:absolute; left:3.1%; top:11%; width:62.2%; height:78.6%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .tpanel .tbl { transform-origin:center; width:100%; }
   .tpanel .tbl .tt { font-size:3.5vh; margin-bottom:1vh; } .tpanel .tbl .tp { font-size:2.7vh; margin-bottom:1.4vh; }
@@ -218,7 +223,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
-const PIC_VER = '20261228b'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228c'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -229,11 +234,34 @@ function showPic(id, done) {
   im.src = '/slides/' + id + '.jpg?v=' + PIC_VER;
 }
 function hidePics() { $('picA').classList.remove('on'); $('picB').classList.remove('on'); }
+// טבלת הניקיון: התמונה המקורית שלך, ועליה תיקונים קטנים בתאים לפי הימים שהוגדרו בניהול
+const T_BAKED = [[0, 2, 4], [1], [3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];
+function tableBox(ct, el, done) {
+  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, bw = Math.min(W, H * 4 / 3), bh = bw * 3 / 4;
+  const box = document.createElement('div'); box.className = 'tbox';
+  box.style.cssText = 'width:' + bw + 'px;height:' + bh + 'px;left:' + (W - bw) / 2 + 'px;top:' + (H - bh) / 2 + 'px';
+  const img = new Image(); img.alt = '';
+  img.onerror = () => done(false);
+  img.onload = () => {
+    const pos = (x, y, w, hh, cls) => { const d = document.createElement('div'); d.className = cls;
+      d.style.cssText = 'left:' + (x / 22.12) + '%;top:' + (y / 16.59) + '%;width:' + (w / 22.12) + '%;height:' + (hh / 16.59) + '%'; return d; };
+    ct.rows.slice(0, 5).forEach((r, i) => {
+      for (let d = 0; d < 6; d++) {
+        const want = r.days.includes(d), had = T_BAKED[i].includes(d);
+        if (want !== had) box.append(pos(855 - 140 * d - 1, 723 + 137.25 * i - 1, 127, 122, want ? 'cp yes' : 'cp no'));
+      }
+    });
+    const td = new Date().getDay();
+    if (td < 6) box.append(pos(855 - 140 * td, 605, 125, 102, 'tdy'));
+    el.replaceChildren(box); el.style.opacity = 1; done(true);
+  };
+  box.append(img); img.src = '/slides/table.jpg?v=' + PIC_VER; img.className = 'tbimg';
+}
 function showSlide() {
   const ct = S.cleanTable;
   const base = S.slides.filter((x) => x.active);
   if (!base.some((x) => x.id === 'p1') && !S.slides.some((x) => x.id === 'p1')) base.push({ id: 'p1', type: 'tip', theme: 'tip', icon: '🐾', text: '', pic: 1 });
-  const list = base.concat(ct && ct.enabled && ct.rows.length ? [{ type: 'table', id: 'table' }] : []);
+  const list = (ct && ct.enabled && ct.rows.length ? [{ type: 'table', id: 'table' }] : []).concat(base);
   const st = $('stage'), el = $('slide');
   if (!list.length) { el.replaceChildren(); return; }
   const x = list[slideIdx++ % list.length];
@@ -254,7 +282,8 @@ function showSlide() {
     for (let sz = 5.4; sz > 2.6 && inner.offsetHeight > room; sz -= 0.2) tx.style.fontSize = sz + 'vh';
     el.style.opacity = 1;
   };
-  if (x.id && PICS[x.id]) showPic(x.id, (ok) => { if (ok) { if (x.type === 'table') { const p = document.createElement('div'); p.className = 'tpanel'; p.append(buildTable(ct)); el.replaceChildren(p); fitTable(p); el.style.opacity = 1; } else el.replaceChildren(); } else themed(); });
+  if (x.type === 'table') { hidePics(); st.querySelectorAll('.bg').forEach((b) => b.classList.toggle('on', b.dataset.k === 'clean')); tableBox(ct, el, (ok) => { if (!ok) themed(); }); }
+  else if (x.id && PICS[x.id]) showPic(x.id, (ok) => { if (ok) { if (x.type === 'table') { const p = document.createElement('div'); p.className = 'tpanel'; p.append(buildTable(ct)); el.replaceChildren(p); fitTable(p); el.style.opacity = 1; } else el.replaceChildren(); } else themed(); });
   else setTimeout(themed, 900);
 }
 // ---------- כותרות נעות ----------
