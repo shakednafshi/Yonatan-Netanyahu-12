@@ -32,7 +32,7 @@
   .clean .lbl small { display:block; font-weight:400; color:var(--muted); font-size:1.9vh; }
   .week { flex:1; display:grid; grid-template-columns:repeat(7,1fr); gap:.3vw; }
   .week div { text-align:center; padding:.55vh 0; border-radius:1vh; background:var(--bg); color:var(--muted); font-size:1.8vh; border:2px solid transparent; }
-  .week div.on { background:var(--blue); color:#fff; font-weight:700; } .week div.today { border-color:var(--ok); }
+  .week div.on { background:var(--blue); color:#fff; font-weight:700; } .week div { transition:none; } .week div.today { border-color:#fff; background:#12b85a; color:#fff; font-weight:800; transform:scale(1.22); position:relative; z-index:1; box-shadow:0 0 0 .35vh #12b85a66, 0 0 2.2vh #22e07acc; }
   .clean .tag { margin-top:1vh; font-size:2.1vh; color:var(--ok); font-weight:700; text-align:center; }
   .anns { flex:1; display:flex; flex-direction:column; padding:0; overflow:hidden; }
   .anns h3 { background:var(--blue); color:#fff; font-size:2.4vh; padding:1.3vh 1.2vw; }
