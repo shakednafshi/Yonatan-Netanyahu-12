@@ -39,7 +39,7 @@ const DEFAULTS = {
     { id: 'f3', type: 'fact', theme: 'honey', icon: '🐝', title: '', text: 'לדבורה יש חמש עיניים.', active: true },
     { id: 't4', type: 'tip', theme: 'health', icon: '🚶', title: '', text: 'הליכה של חצי שעה ביום טובה ללב ולמצב הרוח.', active: true },
     { id: 'f4', type: 'fact', theme: 'space', icon: '🌙', title: '', text: 'הירח מתרחק מכדור הארץ בכ־3.8 סנטימטרים בכל שנה.', active: true },
-    { id: 'p1', type: 'tip', theme: 'tip', icon: '🐾', title: '', text: 'בעלי חיים בבניין: אנא הקפידו על חיסון, רישוי ואיסוף הפסולת של חיית המחמד.', active: true },
+    { id: 'p1', type: 'tip', theme: 'tip', icon: '🐾', title: '', text: 'טיפול בבעלי חיים: אנא הקפידו על חיסון בעלי החיים, קשירה ואיסוף גללים להנאת הדיירים.', active: true },
     { id: 'sh1', type: 'tip', theme: 'tip', icon: '🕯️', title: '', text: 'שבת שלום לכם ולכל בני משפחתכם! שבת של אור, שמחה, שלום וברכה.', active: true, shabbat: true, days: [0, 1, 2, 3, 4, 5, 6] },
   ],
   urgent: { text: '', active: false },
