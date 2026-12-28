@@ -218,6 +218,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
+const PIC_VER = '20261228b'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -225,7 +226,7 @@ function showPic(id, done) {
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => {
     on.src = im.src; picFlip = !picFlip; on.classList.add('on'); off.classList.remove('on'); done(true); }); };
   im.onerror = () => done(false);
-  im.src = '/slides/' + id + '.jpg';
+  im.src = '/slides/' + id + '.jpg?v=' + PIC_VER;
 }
 function hidePics() { $('picA').classList.remove('on'); $('picB').classList.remove('on'); }
 function showSlide() {
