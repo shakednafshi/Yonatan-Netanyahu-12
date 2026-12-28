@@ -14,7 +14,7 @@
   .card { background:var(--card); border-radius:2vh; padding:2vh 1.2vw; min-height:0; box-shadow:0 .2vh .8vh #0000001a; }
   .side { display:flex; flex-direction:column; gap:1.2vh; min-height:0; }
   .bname { background:linear-gradient(120deg,var(--blue),var(--blue2)); color:#fff; text-align:center; padding:.8vh 1vw; box-shadow:0 .4vh 1.6vh #1877f240; }
-  .bname b { font-size:4.1vh; } .bname small { display:block; font-size:2.3vh; opacity:.85; margin-top:.3vh; }
+  .bname { padding:1.3vh 1vw; } .bname b { font-size:5.4vh; font-weight:800; letter-spacing:.02em; text-shadow:0 .2vh .8vh #0003; } .bname small { display:none; }
   .clock { text-align:center; padding:.5vh 1vw .9vh; }
   .clock .t { font-size:9.6vh; line-height:1; font-weight:300; color:var(--blue); font-variant-numeric:tabular-nums; direction:ltr; }
   .clock .d { display:flex; justify-content:space-between; align-items:center; gap:.5vw; margin-top:.5vh; }
@@ -237,7 +237,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, sh1:1, table:1 };
-const PIC_VER = '20261228r'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228s'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
