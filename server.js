@@ -39,12 +39,16 @@ const DEFAULTS = {
     { id: 'f3', type: 'fact', theme: 'honey', icon: '🐝', title: '', text: 'לדבורה יש חמש עיניים.', active: true },
     { id: 't4', type: 'tip', theme: 'health', icon: '🚶', title: '', text: 'הליכה של חצי שעה ביום טובה ללב ולמצב הרוח.', active: true },
     { id: 'f4', type: 'fact', theme: 'space', icon: '🌙', title: '', text: 'הירח מתרחק מכדור הארץ בכ־3.8 סנטימטרים בכל שנה.', active: true },
+    { id: 'p1', type: 'tip', theme: 'tip', icon: '🐾', title: '', text: 'בעלי חיים בבניין: אנא הקפידו על חיסון, רישוי ואיסוף הפסולת של חיית המחמד.', active: true },
   ],
   urgent: { text: '', active: false },
   announcements: [{ id: "1", text: "הבניין מצולם ומוקלט 24/7", active: true, until: '' }, { id: "n1798054910570", text: "אנא אקפידו לא להחנות במעברים ובאזורים המסומנים.", active: true, until: '' }, { id: "n1798086839897", text: "השטחים המשותפים מתוחזקים עבור כולנו – נשמח לשמור יחד על לובי, מעלית וחדר מדרגות נקיים ומסודרים.", active: true, until: '' }, { id: "n1798086907522", text: "נא לא לשחק משחקי כדור בלובי הבניין.", active: true, until: '' }, { id: "n1798086948413", text: "בהתאם להוראות בטיחות וכיבוי אש, נא לפנות ציוד מחדרי המדרגות.", active: true, until: '' }, { id: "n1798087039901", text: "אריזות וקרטונים גדולים – נא להוריד ישירות לפחים הייעודיים ולא להשאיר בחדר המדרגות או בלובי.", active: true, until: '' }, { id: "n1798097086195", text: "בימים גשומים מומלץ לנער מטריות בכניסה וללכת בזהירות על הרצפה הרטובה בלובי.", active: true, until: '' }, { id: "n1798098114465", text: "ברוכים הבאים ליונתן נתניהו 12. מאחלים לכולנו יום שקט, נעים ומלא בשכנות טובה.", active: true, until: '' }],
   cleaning: { days: [0, 1, 2, 3, 4], time: '07:00', note: '' },
   updated: Date.now(),
 };
+
+// ימי תצוגה: מערך של 0 (ראשון) עד 6 (שבת). ללא נתון = כל הימים
+function dayList(d) { return Array.isArray(d) ? [...new Set(d.map(Number).filter((n) => Number.isInteger(n) && n >= 0 && n <= 6))] : [0, 1, 2, 3, 4, 5, 6]; }
 
 function load() {
   try { return { ...DEFAULTS, ...JSON.parse(fs.readFileSync(DATA_FILE, 'utf8')) }; }
@@ -197,13 +201,13 @@ function clean(b, old) {
     announcements: (Array.isArray(b.announcements) ? b.announcements : []).slice(0, 50).map((a, i) => ({ id: s(a.id || i, 40), text: s(a.text, 400), active: !!a.active, until: /^\d{4}-\d{2}-\d{2}$/.test(a.until || '') ? a.until : '' })).filter((a) => a.text.trim()),
     urgent: { text: s(b.urgent?.text, 200), active: !!b.urgent?.active && !!String(b.urgent?.text || '').trim() },
     cleanTable: {
-      enabled: !!b.cleanTable?.enabled, title: s(b.cleanTable?.title, 60), phone: s(b.cleanTable?.phone, 30),
+      enabled: !!b.cleanTable?.enabled, days: dayList(b.cleanTable?.days), title: s(b.cleanTable?.title, 60), phone: s(b.cleanTable?.phone, 30),
       rows: (Array.isArray(b.cleanTable?.rows) ? b.cleanTable.rows : []).slice(0, 20).map((r) => ({ name: s(r.name, 40), days: (Array.isArray(r.days) ? r.days : []).map(Number).filter((n) => n >= 0 && n <= 6) })).filter((r) => r.name.trim()),
     },
     contactName: s(b.contactName, 40),
     contactPhone: s(b.contactPhone, 30),
     music: { enabled: !!b.music?.enabled, volume: Number.isFinite(Number(b.music?.volume)) ? Math.min(100, Math.max(0, Number(b.music.volume))) : 40 },
-    slides: (Array.isArray(b.slides) ? b.slides : []).slice(0, 100).map((x, i) => ({ id: s(x.id || i, 40), type: ['tip', 'fact', 'custom'].includes(x.type) ? x.type : 'custom', title: s(x.title, 60), icon: s(x.icon, 8), theme: ['electric','water','clean','recycle','fire','health','nature','honey','space','sea'].includes(x.theme) ? x.theme : '', text: s(x.text, 500), active: !!x.active })).filter((x) => x.text.trim()),
+    slides: (Array.isArray(b.slides) ? b.slides : []).slice(0, 100).map((x, i) => ({ id: s(x.id || i, 40), type: ['tip', 'fact', 'custom'].includes(x.type) ? x.type : 'custom', title: s(x.title, 60), icon: s(x.icon, 8), theme: ['electric','water','clean','recycle','fire','health','nature','honey','space','sea'].includes(x.theme) ? x.theme : '', text: s(x.text, 500), active: !!x.active, shabbat: !!x.shabbat, days: dayList(x.days) })).filter((x) => x.text.trim()),
     cleaning: {
       days: (Array.isArray(b.cleaning?.days) ? b.cleaning.days : []).map(Number).filter((n) => n >= 0 && n <= 6),
       time: s(b.cleaning?.time, 10),

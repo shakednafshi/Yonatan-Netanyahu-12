@@ -57,6 +57,7 @@
     <label class="check"><input type="checkbox" id="cten"> להציג את הטבלה במסך</label>
     <label>כותרת</label><input type="text" id="cttitle">
     <label>טלפון חברת הניקיון</label><input type="text" id="ctphone">
+    <label style="margin-top:12px">ימים שבהם הטבלה מוצגת</label><div class="days" id="ctdays"></div>
     <div id="ctrows" style="margin-top:12px"></div>
     <button class="sec" id="ctadd">+ אזור חדש</button>
   </div>
@@ -125,7 +126,13 @@ function slideRow(s) {
   const t = el('textarea', { value: s.text, placeholder: 'תוכן' });
   const c = el('input', { type: 'checkbox', checked: s.active, className: 'act' });
   const d = el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() });
-  w.append(sel, th, ti, ic, t, el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
+  const sd = el('div', { className: 'days sdays' }, ...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(s.days) || s.days.includes(i) }), n.slice(0, 3))));
+  const sh = el('input', { type: 'checkbox', checked: !!s.shabbat, className: 'shab' });
+  const sync = () => { sd.style.opacity = sh.checked ? .35 : 1; sd.querySelectorAll('input').forEach((i) => { i.disabled = sh.checked; }); };
+  sh.onchange = sync; sync();
+  w.append(sel, th, ti, ic, t, el('label', {}, 'ימים להצגה (בלי סימון, השקופית לא תוצג)'), sd,
+    el('label', { className: 'check' }, sh, ' שקופית שבת: מוצגת אוטומטית רק בין כניסת שבת ליציאתה, לפי שעון שבת של אשקלון (אין אפשרות לשנות את התזמון)'),
+    el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
   return w;
 }
 function ctRow(r) {
@@ -138,6 +145,7 @@ function ctRow(r) {
 function fill() {
   const ct = D.cleanTable || { rows: [] };
   $('cten').checked = !!ct.enabled; $('cttitle').value = ct.title || ''; $('ctphone').value = ct.phone || '';
+  $('ctdays').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(ct.days) || ct.days.includes(i) }), n.slice(0, 3))));
   $('ctrows').replaceChildren(...(ct.rows || []).map(ctRow));
   $('bname').value = D.buildingName; $('city').value = D.city; $('showWeather').checked = D.showWeather; $('showNews').checked = D.showNews; $('rot').value = D.rotateSeconds;
   $('cname').value = D.contactName || ''; $('cphone').value = D.contactPhone || '';
@@ -151,12 +159,12 @@ function fill() {
 function collect() {
   return {
     buildingName: $('bname').value, city: $('city').value, showWeather: $('showWeather').checked, showNews: $('showNews').checked, rotateSeconds: $('rot').value,
-    cleanTable: { enabled: $('cten').checked, title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
+    cleanTable: { enabled: $('cten').checked, days: [...$('ctdays').querySelectorAll('input:checked')].map((c) => +c.value), title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
     contactName: $('cname').value, contactPhone: $('cphone').value,
     music: { enabled: $('mon').checked, volume: +$('vol').value },
     urgent: { text: $('utext').value, active: $('uactive').checked },
     announcements: [...$('anns').children].map((w) => ({ id: w.dataset.id, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, until: w.querySelector('.until').value })),
-    slides: [...$('slides').children].map((w) => ({ id: w.dataset.id, type: w.querySelector('.type').value, title: w.querySelector('.ttl').value, icon: w.querySelector('.icon').value, theme: w.querySelector('.theme').value, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked })),
+    slides: [...$('slides').children].map((w) => ({ id: w.dataset.id, type: w.querySelector('.type').value, title: w.querySelector('.ttl').value, icon: w.querySelector('.icon').value, theme: w.querySelector('.theme').value, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, shabbat: w.querySelector('.shab').checked, days: [...w.querySelectorAll('.sdays input:checked')].map((c) => +c.value) })),
     cleaning: { days: [...$('days').querySelectorAll('input:checked')].map((c) => +c.value), time: $('ctime').value, note: D.cleaning?.note || '' },
   };
 }
