@@ -70,7 +70,7 @@
   #urgent .h { font-size:5vh; font-weight:800; background:#fff; color:#d93025; padding:1vh 2.4vw; border-radius:5vh; margin-bottom:5vh; }
   #urgent .m { font-size:10vh; font-weight:800; line-height:1.3; }
   #mbtn { position:fixed; bottom:12vh; left:2vw; z-index:5; background:#1c1e21d9; color:#fff; border:0; border-radius:5vh; padding:1.2vh 1.6vw; font-size:2.2vh; cursor:pointer; font-family:inherit; }
-  .tpanel { position:absolute; left:3.6%; top:11.6%; width:61%; height:77%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
+  .tpanel { position:absolute; left:3.1%; top:11%; width:62.2%; height:78.6%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .tpanel .tbl { transform-origin:center; width:100%; }
   .tpanel .tbl .tt { font-size:3.5vh; margin-bottom:1vh; } .tpanel .tbl .tp { font-size:2.7vh; margin-bottom:1.4vh; }
   .tpanel .tbl th, .tpanel .tbl td { font-size:2.2vh; padding:1.1vh .2vw; white-space:nowrap; } .tpanel .tbl td.v { font-size:2.8vh; } .tpanel .tbl td.name { padding-inline:.8vw; }
@@ -140,7 +140,6 @@ function renderStatic() {
     const sm = document.createElement('small'); sm.textContent = d.min + '° מינ׳'; e.append(b, sm); return e; }));
   // חדשות
   const showN = S.showNews && S.news && S.news.length;
-  $('foot').classList.toggle('hide', !showN);
   $('ticker').classList.toggle('hide', !showN); $('ynet-tag').classList.toggle('hide', !showN || logoOk); $('ynet-img').classList.toggle('hide', !showN || !logoOk);
   if (showN) setNews(S.news);
   renderAnns();
