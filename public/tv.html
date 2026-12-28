@@ -237,7 +237,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
-const PIC_VER = '20261228n'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228o'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -251,19 +251,25 @@ function hidePics() { $('picA').classList.remove('on'); $('picB').classList.remo
 // טבלת הניקיון: התמונה המקורית שלך, ועליה תיקונים קטנים בתאים לפי הימים שהוגדרו בניהול
 const T_BAKED = [[0, 2, 4], [1], [3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];
 function tableBox(ct, el, done) {
-  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, bw = Math.min(Math.max(W, H * 4 / 3), H * 1.55) /* ממלא את הרוחב; חיתוך קל מלמעלה/מלמטה בלבד, והשאר ברקע מטושטש */, bh = bw * 3 / 4;
+  const st = $('stage'), W = st.clientWidth, H = st.clientHeight;
+  // במסך רחב משתמשים בתמונת 16:9, אחרת ב-4:3. כל תמונה ממלאת את הבמה, והמרווח הקטן שנשאר מתמזג עם רקע מטושטש של אותה תמונה
+  const wide = W / H >= 1.62, SRC = wide ? '/slides/table169.jpg' : '/slides/table.jpg';
+  const AR = wide ? 16 / 9 : 4 / 3, RW = wide ? 1288 : 2212, RH = wide ? 724 : 1659;
+  const bw = wide ? Math.min(W, H * AR) : Math.min(Math.max(W, H * AR), H * 1.55), bh = bw / AR;
   const box = document.createElement('div'); box.className = 'tbox';
   box.style.cssText = 'width:' + bw + 'px;height:' + bh + 'px;left:' + (W - bw) / 2 + 'px;top:' + (H - bh) / 2 + 'px';
   if (bw < W - 2) { const mk = 'linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)'; box.style.webkitMaskImage = mk; box.style.maskImage = mk; } // קצוות רכים מול הרקע המטושטש
+  else if (bh < H - 2) { const mk = 'linear-gradient(180deg,transparent,#000 5%,#000 95%,transparent)'; box.style.webkitMaskImage = mk; box.style.maskImage = mk; }
   const img = new Image(); img.alt = '';
   img.onerror = () => done(false);
   img.onload = () => {
     const pos = (x, y, w, hh, cls) => { const d = document.createElement('div'); d.className = cls;
-      d.style.cssText = 'left:' + (x / 22.12) + '%;top:' + (y / 16.59) + '%;width:' + (w / 22.12) + '%;height:' + (hh / 16.59) + '%'; return d; };
+      d.style.cssText = 'left:' + (x / RW * 100) + '%;top:' + (y / RH * 100) + '%;width:' + (w / RW * 100) + '%;height:' + (hh / RH * 100) + '%'; return d; };
     const td = new Date().getDay(); // 0 = ראשון ... 5 = שישי
     if (td < 6) {
-      const t = pos(855 - 140 * td - 6, 596, 137, 808, 'tdy');
-      const sw = bw * 137 / 2212, sh = bh * 808 / 1659, r = Math.min(sw, sh) * 0.06, ins = 3;
+      const R = wide ? [427 - 67.6 * td, 257, 68, 356] : [855 - 140 * td - 6, 596, 137, 808]; // מיקום העמודה של היום (במערכת הצירים של כל תמונה)
+      const t = pos(R[0], R[1], R[2], R[3], 'tdy');
+      const sw = bw * R[2] / RW, sh = bh * R[3] / RH, r = Math.min(sw, sh) * 0.06, ins = 3;
       const rc = (cls, st) => '<rect class="' + cls + '" x="' + ins + '" y="' + ins + '" width="' + (sw - 2 * ins) + '" height="' + (sh - 2 * ins) + '" rx="' + r + '" pathLength="100" ' + st + '/>';
       let svg = '<svg viewBox="0 0 ' + sw + ' ' + sh + '">' + rc('', 'stroke="#22e07a" stroke-opacity=".75" stroke-width="3"');
       // קו אחד רודף אחרי עצמו: שכבות באורכים שונים שנגמרות באותה נקודה (הראש). ככל שקרוב לראש - בהיר ועבה יותר
@@ -277,10 +283,10 @@ function tableBox(ct, el, done) {
       t.innerHTML = svg + '</svg>';
       box.append(t);
     }
-    const bg = document.createElement('div'); bg.className = 'tbbg'; bg.style.backgroundImage = 'url(/slides/table.jpg?v=' + PIC_VER + ')';
+    const bg = document.createElement('div'); bg.className = 'tbbg'; bg.style.backgroundImage = 'url(' + SRC + '?v=' + PIC_VER + ')';
     el.replaceChildren(bg, box); el.style.opacity = 1; done(true);
   };
-  box.append(img); img.src = '/slides/table.jpg?v=' + PIC_VER; img.className = 'tbimg';
+  box.append(img); img.src = SRC + '?v=' + PIC_VER; img.className = 'tbimg';
 }
 function showSlide() {
   const ct = S.cleanTable;
