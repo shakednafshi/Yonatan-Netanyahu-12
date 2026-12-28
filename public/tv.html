@@ -22,6 +22,10 @@
   .clock .d #dow { font-size:3.2vh; white-space:nowrap; } .clock .d #date { font-size:2.8vh; white-space:nowrap; }
   .w-days { display:grid; grid-template-columns:repeat(3,1fr); text-align:center; }
   .w-days div { font-size:2.1vh; color:var(--muted); } .w-days b { display:block; font-size:3.8vh; color:var(--text); font-weight:500; margin-top:.3vh; direction:ltr; }
+  #weather-card { position:relative; overflow:hidden; padding:1.6vh 1.2vw; background:#1668d6; }
+  #weather-card .wxcv { position:absolute; inset:0; width:100%; height:100%; z-index:0; }
+  #weather-card .w-days { position:relative; z-index:1; text-shadow:0 .1vh .6vh #00000066; }
+  #weather-card .w-days div { color:#ffffffd9; } #weather-card .w-days b { color:#fff; font-weight:400; } #weather-card .w-days small { color:#ffffffbf; }
   .w-days small { display:block; font-size:1.9vh; color:var(--muted); direction:ltr; }
   .clean { padding:.7vh .8vw; display:flex; align-items:center; gap:.8vw; }
   .clean .lbl { flex:none; font-size:1.9vh; font-weight:700; color:var(--blue); line-height:1.2; text-align:center; }
@@ -72,9 +76,10 @@
   #mbtn { position:fixed; bottom:12vh; left:2vw; z-index:5; background:#1c1e21d9; color:#fff; border:0; border-radius:5vh; padding:1.2vh 1.6vw; font-size:2.2vh; cursor:pointer; font-family:inherit; }
   .tbox { position:absolute; z-index:4; }
   .tbox .tbimg { position:absolute; inset:0; width:100%; height:100%; }
-  .tbox .cp { position:absolute; background-size:100% 100%; border-radius:1.4%; }
-  .tbox .cp.yes { background-image:url(/slides/cell-yes.png); } .tbox .cp.no { background-image:url(/slides/cell-no.png); }
-  .tbox .tdy { position:absolute; border:.5vh solid #22c55e; border-radius:1.6%; box-shadow:0 0 1.4vh #22c55eaa; box-sizing:border-box; }
+  .tbox .tdy { position:absolute; background:#22e07a14; border-radius:1.6%; }
+  .tbox .tdy svg { filter:drop-shadow(0 0 5px #22e07a) drop-shadow(0 0 14px #22e07a99); position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .tbox .tdy rect { fill:none; }
+  .tbox .tdy .sn { stroke-linecap:round; animation-duration:4s; animation-timing-function:linear; animation-iteration-count:infinite; }
   .tpanel { position:absolute; left:3.1%; top:11%; width:62.2%; height:78.6%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .tpanel .tbl { transform-origin:center; width:100%; }
   .tpanel .tbl .tt { font-size:3.5vh; margin-bottom:1vh; } .tpanel .tbl .tp { font-size:2.7vh; margin-bottom:1.4vh; }
@@ -94,6 +99,7 @@
       <div class="card bname"><b id="bname"></b><small id="bcity"></small></div>
       <div class="card clock"><div class="t" id="time"></div><div class="d"><span id="dow"></span><span id="date"></span></div></div>
       <div class="card" id="weather-card"><div class="w-days" id="w-days"></div></div>
+      <script src="/wx.js"></script><script>if (window.WX) WX.mount(document.getElementById("weather-card"));</script>
       <div class="card clean" id="clean-card">
         <div class="lbl"><span id="clean-lbl">ניקיון</span><small id="clean-time"></small></div>
         <div class="week" id="week"></div>
@@ -109,6 +115,7 @@
 </div>
 <script>
 const DAYS = ['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+let wSig = '';
 const WC = (c) => c===0?'☀️':c<=2?'⛅':c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌦️':'⛈️';
 const ICON = { tip:'💡', fact:'🤔', custom:'📢' };
 const TITLE = { tip:'הטיפ היומי', fact:'הידעת?' };
@@ -139,10 +146,15 @@ function renderStatic() {
   // מזג אוויר
   const w = S.weather; $('weather-card').classList.toggle('hide', !S.showWeather);
   if (S.showWeather && !w) { const m = document.createElement('div'); m.style.cssText = 'grid-column:1/-1;font-size:2.4vh;color:var(--muted)'; m.textContent = 'מזג האוויר יופיע בעוד רגע…'; $('w-days').replaceChildren(m); }
-  if (w) $('w-days').replaceChildren(...w.days.map((d, i) => {
-    const e = document.createElement('div'); const dt = new Date(d.date + 'T12:00:00');
-    e.append(i === 0 ? 'היום' : DAYS[dt.getDay()]); const b = document.createElement('b'); b.textContent = WC(d.code) + ' ' + d.max + '°';
-    const sm = document.createElement('small'); sm.textContent = d.min + '° מינ׳'; e.append(b, sm); return e; }));
+  if (w) {
+    const nowH = new Date().getHours(), c0 = (w.now && w.now.code != null) ? w.now.code : w.days[0].code;
+    if (window.WX) WX.set(c0, nowH < 6 || nowH >= 17);
+    const sig = w.days.map((d) => d.date + d.code + d.max + d.min).join('|');
+    if (sig !== wSig) { wSig = sig; $('w-days').replaceChildren(...w.days.map((d, i) => {
+      const e = document.createElement('div'); const dt = new Date(d.date + 'T12:00:00');
+      e.append(i === 0 ? 'היום' : DAYS[dt.getDay()]); const b = document.createElement('b'); b.textContent = WC(d.code) + ' ' + d.max + '°';
+      const sm = document.createElement('small'); sm.textContent = d.min + '° מינ׳'; e.append(b, sm); return e; })); }
+  }
   // חדשות
   const showN = S.showNews && S.news && S.news.length;
   $('ticker').classList.toggle('hide', !showN); $('ynet-tag').classList.toggle('hide', !showN || logoOk); $('ynet-img').classList.toggle('hide', !showN || !logoOk);
@@ -223,7 +235,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
-const PIC_VER = '20261228c'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228i'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -245,14 +257,23 @@ function tableBox(ct, el, done) {
   img.onload = () => {
     const pos = (x, y, w, hh, cls) => { const d = document.createElement('div'); d.className = cls;
       d.style.cssText = 'left:' + (x / 22.12) + '%;top:' + (y / 16.59) + '%;width:' + (w / 22.12) + '%;height:' + (hh / 16.59) + '%'; return d; };
-    ct.rows.slice(0, 5).forEach((r, i) => {
-      for (let d = 0; d < 6; d++) {
-        const want = r.days.includes(d), had = T_BAKED[i].includes(d);
-        if (want !== had) box.append(pos(855 - 140 * d - 1, 723 + 137.25 * i - 1, 127, 122, want ? 'cp yes' : 'cp no'));
+    const td = new Date().getDay(); // 0 = ראשון ... 5 = שישי
+    if (td < 6) {
+      const t = pos(855 - 140 * td - 6, 596, 137, 808, 'tdy');
+      const sw = bw * 137 / 2212, sh = bh * 808 / 1659, r = Math.min(sw, sh) * 0.06, ins = 3;
+      const rc = (cls, st) => '<rect class="' + cls + '" x="' + ins + '" y="' + ins + '" width="' + (sw - 2 * ins) + '" height="' + (sh - 2 * ins) + '" rx="' + r + '" pathLength="100" ' + st + '/>';
+      let svg = '<svg viewBox="0 0 ' + sw + ' ' + sh + '">' + rc('', 'stroke="#22e07a" stroke-opacity=".75" stroke-width="3"');
+      // קו אחד רודף אחרי עצמו: שכבות באורכים שונים שנגמרות באותה נקודה (הראש). ככל שקרוב לראש - בהיר ועבה יותר
+      const N = 12; let kf = '';
+      for (let i = 0; i < N; i++) {
+        const f = i / (N - 1), L = +(46 * Math.pow(0.78, i)).toFixed(2), o = (0.07 + 0.93 * f * f).toFixed(2), w = (2.5 + 5 * f).toFixed(1);
+        kf += '@keyframes snk' + i + '{from{stroke-dashoffset:' + L + '}to{stroke-dashoffset:' + (L - 100) + '}}';
+        svg += rc('sn', 'stroke="' + (i > N - 4 ? '#e6fff0' : '#4af59a') + '" stroke-opacity="' + o + '" stroke-width="' + w + '" stroke-dasharray="' + L + ' ' + (100 - L) + '" style="animation-name:snk' + i + '"');
       }
-    });
-    const td = new Date().getDay();
-    if (td < 6) box.append(pos(855 - 140 * td, 605, 125, 102, 'tdy'));
+      if (!document.getElementById('snkkf')) { const k = document.createElement('style'); k.id = 'snkkf'; k.textContent = kf; document.head.appendChild(k); }
+      t.innerHTML = svg + '</svg>';
+      box.append(t);
+    }
     el.replaceChildren(box); el.style.opacity = 1; done(true);
   };
   box.append(img); img.src = '/slides/table.jpg?v=' + PIC_VER; img.className = 'tbimg';
