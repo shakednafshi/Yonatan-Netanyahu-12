@@ -32,9 +32,9 @@
   function build() {
     const area = W * H / (590 * 162);
     drops = []; flakes = []; clouds = []; stars = []; fogBands = [];
-    const rainN = { drizzle: 40, rain: 120, storm: 190 }[scene] || 0;
+    const rainN = { drizzle: 22, rain: 60, storm: 100 }[scene] || 0;
     for (let i = 0; i < rainN * area; i++) { const z = Math.random(); // עומק: 0 רחוק, 1 קרוב
-      drops.push({ x: R(-.2, 1.2) * W, y: R(0, H), z, len: (6 + z * z * 26) * dpr, sp: (500 + z * 900) * dpr, a: .12 + z * .5, w: (.5 + z * 1.3) * dpr }); }
+      drops.push({ x: R(-.2, 1.2) * W, y: R(0, H), z, len: (4 + z * z * 14) * dpr, sp: H * (.55 + z * .75), a: .08 + z * .32, w: (.5 + z * .9) * dpr }); }
     if (scene === 'snow') for (let i = 0; i < 70 * area; i++) { const z = Math.random();
       flakes.push({ x: R(0, W), y: R(0, H), z, r: (.8 + z * 3) * dpr, sp: (14 + z * 40) * dpr, ph: R(0, 6.3), a: .45 + z * .5 }); }
     const nc = { clear: 0, partly: 3, cloudy: 7, fog: 2, drizzle: 6, rain: 7, storm: 8, snow: 6 }[scene];
