@@ -235,7 +235,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
-const PIC_VER = '20261228i'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228j'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -324,6 +324,24 @@ function startTicker() {
 }
 addEventListener('resize', () => { startTicker(); renderAnnsForce(); });
 function renderAnnsForce() { annSig = ''; if (S) renderAnns(); }
+// ---------- שבת: המוזיקה נעצרת מכניסת שבת עד צאתה (חישוב שקיעה מקומי לאשקלון, בלי אינטרנט) ----------
+const SHABBAT_IN_MIN = 25, SHABBAT_OUT_MIN = 40; // דקות לפני השקיעה בשישי / אחרי השקיעה בשבת (אפשר לשנות כאן)
+function sunsetMs(y, m, d, lat = 31.669, lon = 34.571) {
+  const rad = Math.PI / 180, jd = Date.UTC(y, m, d, 12) / 86400000 + 2440587.5, T = (jd - 2451545) / 36525;
+  const L0 = (280.46646 + T * (36000.76983 + T * 0.0003032)) % 360, M = 357.52911 + T * (35999.05029 - 0.0001537 * T), e = 0.016708634 - T * (0.000042037 + 0.0000001267 * T);
+  const C = Math.sin(M * rad) * (1.914602 - T * (0.004817 + 0.000014 * T)) + Math.sin(2 * M * rad) * (0.019993 - 0.000101 * T) + Math.sin(3 * M * rad) * 0.000289;
+  const om = 125.04 - 1934.136 * T, lam = L0 + C - 0.00569 - 0.00478 * Math.sin(om * rad);
+  const eps = 23 + (26 + (21.448 - T * (46.815 + T * (0.00059 - T * 0.001813))) / 60) / 60 + 0.00256 * Math.cos(om * rad);
+  const dec = Math.asin(Math.sin(eps * rad) * Math.sin(lam * rad)), yy = Math.tan(eps * rad / 2) ** 2;
+  const eq = 4 / rad * (yy * Math.sin(2 * L0 * rad) - 2 * e * Math.sin(M * rad) + 4 * e * yy * Math.sin(M * rad) * Math.cos(2 * L0 * rad) - .5 * yy * yy * Math.sin(4 * L0 * rad) - 1.25 * e * e * Math.sin(2 * M * rad));
+  const ha = Math.acos(Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec)) / rad;
+  return Date.UTC(y, m, d) + (720 - 4 * lon - eq + 4 * ha) * 60000;
+}
+function isShabbat(now = new Date()) {
+  const fri = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((now.getDay() + 2) % 7)), sat = new Date(fri.getFullYear(), fri.getMonth(), fri.getDate() + 1);
+  const a = sunsetMs(fri.getFullYear(), fri.getMonth(), fri.getDate()) - SHABBAT_IN_MIN * 60000, b = sunsetMs(sat.getFullYear(), sat.getMonth(), sat.getDate()) + SHABBAT_OUT_MIN * 60000;
+  return now >= a && now <= b;
+}
 // ---------- מוזיקה ----------
 const audio = new Audio(); let playlist = [], pi = 0, fails = 0;
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1]);
@@ -332,17 +350,18 @@ function nextTrack() { if (!playlist.length) return; pi = (pi + 1) % playlist.le
 audio.onended = () => { fails = 0; nextTrack(); };
 audio.onerror = () => { if (++fails < 10) setTimeout(nextTrack, 3000); };
 function startMusic() {
-  if (!playlist.length) return;
+  if (!playlist.length || isShabbat()) return;
   if (!audio.src) audio.src = playlist[pi];
   audio.play().then(() => $('mbtn').classList.add('hide')).catch(() => $('mbtn').classList.remove('hide'));
 }
 function applyMusic() {
   const m = S.music || {};
   audio.volume = Math.min(1, Math.max(0, (m.volume ?? 40) / 100));
-  if (m.enabled && playlist.length) { if (audio.paused) startMusic(); } else { audio.pause(); $('mbtn').classList.add('hide'); }
+  if (isShabbat()) { audio.pause(); $('mbtn').classList.add('hide'); } else if (m.enabled && playlist.length) { if (audio.paused) startMusic(); } else { audio.pause(); $('mbtn').classList.add('hide'); }
 }
-['click', 'keydown', 'touchstart'].forEach((e) => addEventListener(e, () => { if (S && S.music && S.music.enabled && audio.paused) startMusic(); }, { passive:true }));
+['click', 'keydown', 'touchstart'].forEach((e) => addEventListener(e, () => { if (S && S.music && S.music.enabled && audio.paused && !isShabbat()) startMusic(); }, { passive:true }));
 $('mbtn').onclick = startMusic;
+setInterval(() => { if (S) applyMusic(); }, 30000); // בודק כל חצי דקה: כניסת שבת / צאתה
 // ---------- טעינה ----------
 function applyState(d) {
   const first = !S, changed = first || d.updated !== version || d.rotateSeconds !== S.rotateSeconds;
