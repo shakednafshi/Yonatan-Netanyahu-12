@@ -46,6 +46,7 @@
   .stage { position:relative; background:#0a4cb0; isolation:isolate; border-radius:2.4vh; overflow:hidden; color:#fff; box-shadow:0 .4vh 1.6vh #0003; }
   .bg { position:absolute; inset:0; opacity:0; visibility:hidden; transition:opacity .9s ease, visibility 0s .9s; z-index:0; }
   .bg.on { opacity:1; visibility:visible; transition:opacity .9s ease; }
+  .tbbg { position:absolute; inset:-6%; z-index:3; background-size:cover; background-position:center; filter:blur(24px) saturate(1.05); }
   .stage.tbl { background:#0b1626; } .stage.tbl::before, .stage.tbl::after { display:none; }
   .stage::before, .stage::after { content:""; position:absolute; border-radius:50%; background:#ffffff14; }
   .stage::before, .stage::after { z-index:1; }
@@ -236,7 +237,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, table:1 };
-const PIC_VER = '20261228m'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261228n'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -250,9 +251,10 @@ function hidePics() { $('picA').classList.remove('on'); $('picB').classList.remo
 // טבלת הניקיון: התמונה המקורית שלך, ועליה תיקונים קטנים בתאים לפי הימים שהוגדרו בניהול
 const T_BAKED = [[0, 2, 4], [1], [3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];
 function tableBox(ct, el, done) {
-  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, bw = (Math.abs(W / H - 4 / 3) < 0.04 ? Math.max(W, H * 4 / 3) : Math.min(W, H * 4 / 3)), bh = bw * 3 / 4;
+  const st = $('stage'), W = st.clientWidth, H = st.clientHeight, bw = Math.min(Math.max(W, H * 4 / 3), H * 1.55) /* ממלא את הרוחב; חיתוך קל מלמעלה/מלמטה בלבד, והשאר ברקע מטושטש */, bh = bw * 3 / 4;
   const box = document.createElement('div'); box.className = 'tbox';
   box.style.cssText = 'width:' + bw + 'px;height:' + bh + 'px;left:' + (W - bw) / 2 + 'px;top:' + (H - bh) / 2 + 'px';
+  if (bw < W - 2) { const mk = 'linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent)'; box.style.webkitMaskImage = mk; box.style.maskImage = mk; } // קצוות רכים מול הרקע המטושטש
   const img = new Image(); img.alt = '';
   img.onerror = () => done(false);
   img.onload = () => {
@@ -275,7 +277,8 @@ function tableBox(ct, el, done) {
       t.innerHTML = svg + '</svg>';
       box.append(t);
     }
-    el.replaceChildren(box); el.style.opacity = 1; done(true);
+    const bg = document.createElement('div'); bg.className = 'tbbg'; bg.style.backgroundImage = 'url(/slides/table.jpg?v=' + PIC_VER + ')';
+    el.replaceChildren(bg, box); el.style.opacity = 1; done(true);
   };
   box.append(img); img.src = '/slides/table.jpg?v=' + PIC_VER; img.className = 'tbimg';
 }
