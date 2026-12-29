@@ -11,7 +11,7 @@
     snow:   { d: ['#6e86a3', '#a1b5cb', '#d3deea'], n: ['#1c2636', '#35465c', '#566a82'] },
   };
   const R = (a, b) => a + Math.random() * (b - a);
-  let host, cv, cx, W = 0, H = 0, dpr = 1, scene = 'clear', night = false, raf = 0, last = 0, t = 0;
+  let host, cv, cx, W = 0, H = 0, dpr = 1, scene = 'clear', night = false, raf = 0, timer = 0, last = 0, t = 0;
   let drops = [], flakes = [], clouds = [], stars = [], bolt = null, flash = 0, nextBolt = 4, fogBands = [];
   const sprites = {};
 
@@ -112,8 +112,9 @@
   }
 
   function frame(ts) {
-    raf = requestAnimationFrame(frame);
-    if (document.hidden || ts - last < 33) return; // ~30fps
+    // טיימר ולא requestAnimationFrame רצוף: כך הדפדפן לא עובד לשווא בפריימים שבהם אין מה לצייר
+    clearTimeout(timer); timer = setTimeout(() => { raf = requestAnimationFrame(frame); }, 28); // ~30fps
+    if (document.hidden) return;
     const dt = Math.min((ts - last) / 1000, .1); last = ts; t += dt; resize(); if (!W) return;
     drawSky();
     if (night && stars.length) drawStars();
@@ -128,7 +129,7 @@
   }
 
   window.WX = {
-    mount(el) { host = el; cv = document.createElement('canvas'); cv.className = 'wxcv'; cx = cv.getContext('2d'); host.prepend(cv); last = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
+    mount(el) { host = el; cv = document.createElement('canvas'); cv.className = 'wxcv'; cx = cv.getContext('2d'); host.prepend(cv); last = 0; clearTimeout(timer); cancelAnimationFrame(raf); raf = requestAnimationFrame(frame); },
     set(code, isNight) {
       const s = code === 0 ? 'clear' : code <= 2 ? 'partly' : code === 3 ? 'cloudy' : code <= 48 ? 'fog' : code <= 57 ? 'drizzle' : code <= 67 ? 'rain' : code <= 77 ? 'snow' : code <= 82 ? 'rain' : code <= 86 ? 'snow' : 'storm';
       if (s === scene && !!isNight === night && W) return; scene = s; night = !!isNight; if (W) build();

@@ -79,10 +79,10 @@
   #mbtn { position:fixed; bottom:12vh; left:2vw; z-index:5; background:#1c1e21d9; color:#fff; border:0; border-radius:5vh; padding:1.2vh 1.6vw; font-size:2.2vh; cursor:pointer; font-family:inherit; }
   .tbox { position:absolute; z-index:4; }
   .tbox .tbimg { position:absolute; inset:0; width:100%; height:100%; }
-  .tbox .tdy { position:absolute; background:#22e07a14; border-radius:1.6%; }
-  .tbox .tdy svg { filter:drop-shadow(0 0 5px #22e07a) drop-shadow(0 0 14px #22e07a99); position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
-  .tbox .tdy rect { fill:none; }
-  .tbox .tdy .sn { stroke-linecap:round; animation-duration:12s; animation-timing-function:linear; animation-iteration-count:infinite; }
+  .neon { position:absolute; z-index:5; direction:ltr; pointer-events:none; }
+  .neon .base { position:absolute; }
+  .neon .edge { position:absolute; left:0; top:0; transform-origin:0 0; overflow:hidden; }
+  .neon .edge canvas { position:absolute; left:0; top:0; will-change:transform; }
   .tpanel { position:absolute; left:3.1%; top:11%; width:62.2%; height:78.6%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
   .tpanel .tbl { transform-origin:center; width:100%; }
   .tpanel .tbl .tt { font-size:3.5vh; margin-bottom:1vh; } .tpanel .tbl .tp { font-size:2.7vh; margin-bottom:1.4vh; }
@@ -251,6 +251,41 @@ function showPic(id, done) {
 function hidePics() { $('picA').classList.remove('on'); $('picB').classList.remove('on'); }
 // טבלת הניקיון: התמונה המקורית שלך, ועליה תיקונים קטנים בתאים לפי הימים שהוגדרו בניהול
 const T_BAKED = [[0, 2, 4], [1], [3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];
+// מסגרת הניאון: הזוהר מצויר פעם אחת בלבד לתמונה, ואחר כך רק מוזז (transform) בכרטיס המסך.
+// לא להחזיר לכאן filter או stroke-dashoffset: הם מציירים מחדש בכל פריים ותוקעים טלוויזיות
+const NEON_SEC = 12; // זמן הקפה מלאה בשניות
+const neonStyle = document.createElement('style'); document.head.append(neonStyle);
+function buildNeon(x, y, w, h) {
+  const q = Math.min(2, Math.max(1, devicePixelRatio || 1)), pad = 34, ins = 3, pw = w - 2 * ins, ph = h - 2 * ins, P = 2 * (pw + ph), L = P * 0.46;
+  const mk = (cw, ch) => { const c = document.createElement('canvas'); c.width = Math.ceil(cw * q); c.height = Math.ceil(ch * q); c.style.width = c.width / q + 'px'; c.style.height = c.height / q + 'px';
+    const g = c.getContext('2d'); g.scale(q, q); return [c, g]; };
+  const glow = (g, draw) => { [[28, '#22e07a99'], [10, '#22e07a']].forEach(([b, col]) => { g.shadowBlur = b * q; g.shadowColor = col; draw(); }); g.shadowBlur = 0; g.shadowColor = 'transparent'; };
+  const root = document.createElement('div'); root.className = 'neon'; root.style.cssText = 'left:' + (x + ins) + 'px;top:' + (y + ins) + 'px';
+  // מסגרת קבועה
+  const [base, b] = mk(pw + 2 * pad, ph + 2 * pad); base.className = 'base'; base.style.left = base.style.top = -pad + 'px';
+  b.fillStyle = '#22e07a14'; b.fillRect(pad, pad, pw, ph);
+  const r = Math.min(w, h) * 0.06;
+  b.beginPath(); b.moveTo(pad + r, pad); b.arcTo(pad + pw, pad, pad + pw, pad + ph, r); b.arcTo(pad + pw, pad + ph, pad, pad + ph, r); b.arcTo(pad, pad + ph, pad, pad, r); b.arcTo(pad, pad, pad + pw, pad, r); b.closePath();
+  b.strokeStyle = 'rgba(34,224,122,.5)'; b.lineWidth = 3; glow(b, () => b.stroke());
+  root.append(base);
+  // קו האור: זנב שנמוג בהדרגה וראש בהיר
+  const [streak, g] = mk(L + 2 * pad, 2 * pad), gr = g.createLinearGradient(pad, 0, pad + L, 0);
+  for (let i = 0; i <= 16; i++) { const f = i / 16, k = Math.max(0, (f - .6) / .4); gr.addColorStop(f, 'rgba(' + Math.round(74 + 156 * k) + ',' + Math.round(245 + 10 * k) + ',' + Math.round(154 + 86 * k) + ',' + (f * f).toFixed(3) + ')'); }
+  g.fillStyle = gr; g.beginPath(); g.moveTo(pad, pad - .8); g.lineTo(pad + L - 3.5, pad - 3.5); g.arc(pad + L - 3.5, pad, 3.5, -Math.PI / 2, Math.PI / 2); g.lineTo(pad, pad + .8); g.closePath(); glow(g, () => g.fill());
+  // אותו קו עובר בארבע צלעות, כל צלע חתוכה באלכסון בפינה כך שהמעבר רציף
+  neonStyle.textContent = '@keyframes neon{from{transform:translate3d(' + -(L + 2 * pad) + 'px,0,0)}to{transform:translate3d(' + (P - L - 2 * pad) + 'px,0,0)}}';
+  let s0 = 0;
+  [[pw, 0, 0, 0], [ph, pw, 0, 90], [pw, pw, ph, 180], [ph, 0, ph, 270]].forEach(([len, ox, oy, deg]) => {
+    const e = document.createElement('div'), W2 = len + 2 * pad; e.className = 'edge';
+    const cp = 'polygon(0 0,' + W2 + 'px 0,' + (W2 - 2 * pad) + 'px ' + 2 * pad + 'px,' + 2 * pad + 'px ' + 2 * pad + 'px)';
+    e.style.cssText = 'width:' + W2 + 'px;height:' + 2 * pad + 'px;transform:translate(' + ox + 'px,' + oy + 'px) rotate(' + deg + 'deg) translate(' + -pad + 'px,' + -pad + 'px);-webkit-clip-path:' + cp + ';clip-path:' + cp;
+    const [c, cg] = mk(L + 2 * pad, 2 * pad); cg.setTransform(1, 0, 0, 1, 0, 0); cg.drawImage(streak, 0, 0);
+    // בתחילת האנימציה ראש הקו נמצא pad לפני תחילת הצלע
+    c.style.animation = 'neon ' + NEON_SEC + 's linear infinite'; c.style.animationDelay = ((s0 - 2 * pad) / P * NEON_SEC - NEON_SEC).toFixed(4) + 's';
+    e.append(c); root.append(e); s0 += len;
+  });
+  return root;
+}
 function tableBox(ct, el, done) {
   const st = $('stage'), W = st.clientWidth, H = st.clientHeight;
   // תמונת הטבלה היא 4:3. היא ממלאת את הבמה, והמרווח הקטן שנשאר במסכים רחבים מתמזג עם רקע מטושטש של אותה תמונה
@@ -262,28 +297,15 @@ function tableBox(ct, el, done) {
   const img = new Image(); img.alt = '';
   img.onerror = () => done(false);
   img.onload = () => {
-    const pos = (x, y, w, hh, cls) => { const d = document.createElement('div'); d.className = cls;
-      d.style.cssText = 'left:' + (x / RW * 100) + '%;top:' + (y / RH * 100) + '%;width:' + (w / RW * 100) + '%;height:' + (hh / RH * 100) + '%'; return d; };
+    let neon = null;
     const td = new Date().getDay(); // 0 = ראשון ... 5 = שישי
     if (td < 6) {
       const R = [1566 - 139.2 * td, 600, 130, 798]; // מיקום העמודה של היום (ראשון מימין). מערכת צירים 2212×1659 של תמונת הטבלה
-      const t = pos(R[0], R[1], R[2], R[3], 'tdy');
-      const sw = bw * R[2] / RW, sh = bh * R[3] / RH, r = Math.min(sw, sh) * 0.06, ins = 3;
-      const rc = (cls, st) => '<rect class="' + cls + '" x="' + ins + '" y="' + ins + '" width="' + (sw - 2 * ins) + '" height="' + (sh - 2 * ins) + '" rx="' + r + '" pathLength="100" ' + st + '/>';
-      let svg = '<svg viewBox="0 0 ' + sw + ' ' + sh + '">' + rc('', 'stroke="#22e07a" stroke-opacity=".75" stroke-width="3"');
-      // קו אחד רודף אחרי עצמו: שכבות באורכים שונים שנגמרות באותה נקודה (הראש). ככל שקרוב לראש - בהיר ועבה יותר
-      const N = 12; let kf = '';
-      for (let i = 0; i < N; i++) {
-        const f = i / (N - 1), L = +(46 * Math.pow(0.78, i)).toFixed(2), o = (0.07 + 0.93 * f * f).toFixed(2), w = (2.5 + 5 * f).toFixed(1);
-        kf += '@keyframes snk' + i + '{from{stroke-dashoffset:' + L + '}to{stroke-dashoffset:' + (L - 100) + '}}';
-        svg += rc('sn', 'stroke="' + (i > N - 4 ? '#e6fff0' : '#4af59a') + '" stroke-opacity="' + o + '" stroke-width="' + w + '" stroke-dasharray="' + L + ' ' + (100 - L) + '" style="animation-name:snk' + i + '"');
-      }
-      if (!document.getElementById('snkkf')) { const k = document.createElement('style'); k.id = 'snkkf'; k.textContent = kf; document.head.appendChild(k); }
-      t.innerHTML = svg + '</svg>';
-      box.append(t);
+      neon = buildNeon((W - bw) / 2 + bw * R[0] / RW, (H - bh) / 2 + bh * R[1] / RH, bw * R[2] / RW, bh * R[3] / RH);
     }
-    const bg = document.createElement('div'); bg.className = 'tbbg'; bg.style.backgroundImage = 'url(' + SRC + '?v=' + PIC_VER + ')';
-    el.replaceChildren(bg, box); el.style.opacity = 1; done(true);
+    const parts = [box]; if (neon) parts.push(neon);
+    if (bw < W - 2) { const bg = document.createElement('div'); bg.className = 'tbbg'; bg.style.backgroundImage = 'url(' + SRC + '?v=' + PIC_VER + ')'; parts.unshift(bg); } // הרקע המטושטש נוצר רק כשרואים אותו
+    el.replaceChildren(...parts); el.style.opacity = 1; done(true);
   };
   box.append(img); img.src = SRC + '?v=' + PIC_VER; img.className = 'tbimg';
 }
@@ -337,7 +359,7 @@ function startTicker() {
   const tr = $('track'); tw = tr.scrollWidth; cw = $('ticker').clientWidth;
   if (!tw || !cw) return;
   tickStyle.textContent = '@keyframes tkr{from{transform:translate3d(-' + tw + 'px,0,0)}to{transform:translate3d(' + cw + 'px,0,0)}}';
-  tr.style.animation = 'tkr ' + ((tw + cw) / 62).toFixed(1) + 's linear infinite';
+  tr.style.animation = 'tkr ' + ((tw + cw) / 60).toFixed(3) + 's linear infinite';
 }
 addEventListener('resize', () => { startTicker(); renderAnnsForce(); });
 function renderAnnsForce() { annSig = ''; if (S) renderAnns(); }
