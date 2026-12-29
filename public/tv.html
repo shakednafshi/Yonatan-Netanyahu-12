@@ -80,7 +80,7 @@
   .tbox { position:absolute; z-index:4; }
   .tbox .tbimg { position:absolute; inset:0; width:100%; height:100%; }
   .tbox .tdy { position:absolute; background:#22e07a14; border-radius:1.6%; }
-  .tbox .tdy svg { filter:drop-shadow(0 0 5px #22e07a) drop-shadow(0 0 14px #22e07a99); will-change:transform; position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .tbox .tdy svg { filter:drop-shadow(0 0 5px #22e07a) drop-shadow(0 0 14px #22e07a99); position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   .tbox .tdy rect { fill:none; }
   .tbox .tdy .sn { stroke-linecap:round; animation-duration:12s; animation-timing-function:linear; animation-iteration-count:infinite; }
   .tpanel { position:absolute; left:3.1%; top:11%; width:62.2%; height:78.6%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -238,7 +238,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, sh1:1, table:1 };
-const PIC_VER = '20261229a'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261229b'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
