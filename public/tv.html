@@ -69,6 +69,7 @@
   footer .tag { background:var(--blue); color:#fff; font-weight:800; padding:.8vh 1.2vw; border-radius:5vh; font-size:2.6vh; flex:none; }
   .ticker { flex:1; position:relative; overflow:hidden; height:100%; background:var(--card); border-radius:2vh; box-shadow:0 .2vh .8vh #0000001a; direction:ltr; }
   .ticker .track { position:absolute; top:0; left:0; height:100%; display:flex; align-items:center; white-space:nowrap; font-size:3.4vh; direction:rtl; will-change:transform; }
+  .ticker .track .seg { display:flex; align-items:center; flex:none; will-change:transform; }
   .ticker .track i { color:var(--blue); font-style:normal; margin:0 1.6vw; }
   .contact { flex:none; display:flex; flex-direction:column; justify-content:center; background:var(--card); border-radius:2vh; padding:1vh 1.4vw; text-align:center; box-shadow:0 .2vh .8vh #0000001a; }
   .contact b { display:block; font-size:3.2vh; color:var(--blue); } .contact span { font-size:3vh; direction:ltr; unicode-bidi:plaintext; }
@@ -79,7 +80,7 @@
   .tbox { position:absolute; z-index:4; }
   .tbox .tbimg { position:absolute; inset:0; width:100%; height:100%; }
   .tbox .tdy { position:absolute; background:#22e07a14; border-radius:1.6%; }
-  .tbox .tdy svg { filter:drop-shadow(0 0 5px #22e07a) drop-shadow(0 0 14px #22e07a99); position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
+  .tbox .tdy svg { filter:drop-shadow(0 0 5px #22e07a) drop-shadow(0 0 14px #22e07a99); will-change:transform; position:absolute; inset:0; width:100%; height:100%; overflow:visible; }
   .tbox .tdy rect { fill:none; }
   .tbox .tdy .sn { stroke-linecap:round; animation-duration:12s; animation-timing-function:linear; animation-iteration-count:infinite; }
   .tpanel { position:absolute; left:3.1%; top:11%; width:62.2%; height:78.6%; z-index:4; background:linear-gradient(#262d30,#1c2224); border-radius:2.6vh; box-shadow:0 0 0 .2vh #ffffff30, 0 1vh 3vh #0006; padding:2.2% 2.4%; display:flex; align-items:center; justify-content:center; overflow:hidden; }
@@ -237,7 +238,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, sh1:1, table:1 };
-const PIC_VER = '20261228t'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+const PIC_VER = '20261229a'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -322,7 +323,13 @@ let tx = 0, tw = 0, cw = 0, last = 0;
 function setNews(items) {
   const key = items.join('|'); if (key === newsKey) return; newsKey = key;
   const tr = $('track'); tr.replaceChildren();
-  items.forEach((t, i) => { const s = document.createElement('span'); s.textContent = t; tr.append(s); if (i < items.length - 1) { const d = document.createElement('i'); d.textContent = '●'; tr.append(d); } });
+  // כל 2 כותרות בקטע נפרד (שכבה קטנה), כדי שטלוויזיות חלשות לא יתקעו על שכבה ענקית ברוחב עשרות אלפי פיקסלים
+  let seg = null;
+  items.forEach((t, i) => {
+    if (i % 2 === 0) { seg = document.createElement('div'); seg.className = 'seg'; tr.append(seg); }
+    const s = document.createElement('span'); s.textContent = t; seg.append(s);
+    if (i < items.length - 1) { const d = document.createElement('i'); d.textContent = '●'; seg.append(d); }
+  });
   requestAnimationFrame(startTicker);
 }
 const tickStyle = document.createElement('style'); document.head.append(tickStyle);
