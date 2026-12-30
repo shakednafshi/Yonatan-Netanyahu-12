@@ -142,7 +142,7 @@ function renderStatic() {
   $('bname').textContent = S.buildingName; $('bcity').textContent = S.city;
   const dow = new Date().getDay();
   // ניקיון
-  $('clean-card').classList.toggle('hide', !S.cleaning.days.length);
+  $('clean-card').classList.toggle('hide', S.cleaning.enabled === false || !S.cleaning.days.length);
   $('clean-lbl').textContent = S.cleaning.days.includes(new Date().getDay()) ? '🧹 היום' : 'ימי ניקיון';
   $('clean-time').textContent = S.cleaning.time || '';
   $('week').replaceChildren(...DAYS.map((d, i) => { const e = document.createElement('div'); e.textContent = d; if (S.cleaning.days.includes(i)) e.classList.add('on'); if (i === dow) e.classList.add('today'); return e; }));

@@ -64,6 +64,7 @@
 
   <div class="card">
     <h2>ימי ניקיון</h2>
+    <label class="chk"><input type="checkbox" id="clen"> להציג את פס ימי הניקיון בטלוויזיה (כשמבוטל, ההודעות מתרחבות)</label>
     <div class="days" id="days"></div>
     <label>שעה</label><input type="time" id="ctime">
   </div>
@@ -154,7 +155,7 @@ function fill() {
   $('anns').replaceChildren(...D.announcements.map(annRow));
   $('slides').replaceChildren(...D.slides.map(slideRow));
   $('days').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: D.cleaning.days.includes(i) }), n)));
-  $('ctime').value = D.cleaning.time;
+  $('ctime').value = D.cleaning.time; $('clen').checked = D.cleaning.enabled !== false;
 }
 function collect() {
   return {
@@ -165,7 +166,7 @@ function collect() {
     urgent: { text: $('utext').value, active: $('uactive').checked },
     announcements: [...$('anns').children].map((w) => ({ id: w.dataset.id, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, until: w.querySelector('.until').value })),
     slides: [...$('slides').children].map((w) => ({ id: w.dataset.id, type: w.querySelector('.type').value, title: w.querySelector('.ttl').value, icon: w.querySelector('.icon').value, theme: w.querySelector('.theme').value, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, shabbat: w.querySelector('.shab').checked, days: [...w.querySelectorAll('.sdays input:checked')].map((c) => +c.value) })),
-    cleaning: { days: [...$('days').querySelectorAll('input:checked')].map((c) => +c.value), time: $('ctime').value, note: D.cleaning?.note || '' },
+    cleaning: { enabled: $('clen').checked, days: [...$('days').querySelectorAll('input:checked')].map((c) => +c.value), time: $('ctime').value, note: D.cleaning?.note || '' },
   };
 }
 async function enter() {

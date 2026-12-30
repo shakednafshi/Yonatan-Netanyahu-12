@@ -44,7 +44,7 @@ const DEFAULTS = {
   ],
   urgent: { text: '', active: false },
   announcements: [{ id: "1", text: "הבניין מצולם ומוקלט 24/7", active: true, until: '' }, { id: "n1798054910570", text: "אנא אקפידו לא להחנות במעברים ובאזורים המסומנים.", active: true, until: '' }, { id: "n1798086839897", text: "השטחים המשותפים מתוחזקים עבור כולנו – נשמח לשמור יחד על לובי, מעלית וחדר מדרגות נקיים ומסודרים.", active: true, until: '' }, { id: "n1798086907522", text: "נא לא לשחק משחקי כדור בלובי הבניין.", active: true, until: '' }, { id: "n1798086948413", text: "בהתאם להוראות בטיחות וכיבוי אש, נא לפנות ציוד מחדרי המדרגות.", active: true, until: '' }, { id: "n1798087039901", text: "אריזות וקרטונים גדולים – נא להוריד ישירות לפחים הייעודיים ולא להשאיר בחדר המדרגות או בלובי.", active: true, until: '' }, { id: "n1798097086195", text: "בימים גשומים מומלץ לנער מטריות בכניסה וללכת בזהירות על הרצפה הרטובה בלובי.", active: true, until: '' }, { id: "n1798098114465", text: "ברוכים הבאים ליונתן נתניהו 12. מאחלים לכולנו יום שקט, נעים ומלא בשכנות טובה.", active: true, until: '' }],
-  cleaning: { days: [0, 1, 2, 3, 4], time: '07:00', note: '' },
+  cleaning: { enabled: true, days: [0, 1, 2, 3, 4], time: '07:00', note: '' },
   updated: Date.now(),
 };
 
@@ -210,6 +210,7 @@ function clean(b, old) {
     music: { enabled: !!b.music?.enabled, volume: Number.isFinite(Number(b.music?.volume)) ? Math.min(100, Math.max(0, Number(b.music.volume))) : 40 },
     slides: (Array.isArray(b.slides) ? b.slides : []).slice(0, 100).map((x, i) => ({ id: s(x.id || i, 40), type: ['tip', 'fact', 'custom'].includes(x.type) ? x.type : 'custom', title: s(x.title, 60), icon: s(x.icon, 8), theme: ['electric','water','clean','recycle','fire','health','nature','honey','space','sea'].includes(x.theme) ? x.theme : '', text: s(x.text, 500), active: !!x.active, shabbat: !!x.shabbat, days: dayList(x.days) })).filter((x) => x.text.trim()),
     cleaning: {
+      enabled: b.cleaning?.enabled !== false,
       days: (Array.isArray(b.cleaning?.days) ? b.cleaning.days : []).map(Number).filter((n) => n >= 0 && n <= 6),
       time: s(b.cleaning?.time, 10),
       note: s(b.cleaning?.note, 120),
