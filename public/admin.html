@@ -6,54 +6,80 @@
 <title>ניהול מסך הלובי</title>
 <style>
   * { box-sizing:border-box; }
-  body { margin:0; font-family:"Segoe UI",Heebo,Arial,sans-serif; background:#f0f2f5; color:#1c1e21; padding:16px; max-width:640px; margin-inline:auto; }
-  h1 { font-size:22px; color:#1877f2; } h2 { font-size:16px; margin:0 0 12px; color:#1877f2; }
-  .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:14px; box-shadow:0 1px 3px #0002; }
-  label { display:block; font-size:14px; margin:10px 0 4px; color:#65676b; }
-  input[type=text], input[type=password], input[type=number], input[type=time], input[type=date], textarea, select { width:100%; padding:10px; font-size:16px; border:1px solid #ccd0d5; border-radius:10px; font-family:inherit; background:#fff; }
-  textarea { min-height:70px; resize:vertical; }
-  button { font-size:16px; padding:11px 16px; border:0; border-radius:10px; background:#1877f2; color:#fff; font-family:inherit; cursor:pointer; }
-  button.sec { background:#e7f3ff; color:#1877f2; } button.del { background:#fde7e7; color:#b3261e; padding:8px 12px; }
-  .item { border:1px solid #e4e6eb; border-radius:12px; padding:10px; margin-bottom:10px; }
-  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:8px; }
-  .days { display:flex; gap:6px; flex-wrap:wrap; } .days label { margin:0; display:flex; gap:4px; align-items:center; background:#f0f2f5; padding:8px 12px; border-radius:10px; color:#1c1e21; }
-  .check { display:flex; gap:8px; align-items:center; margin:10px 0 0; color:#1c1e21; }
-  .hint { font-size:13px; color:#65676b; margin:8px 0 0; }
-  #msg { position:fixed; bottom:16px; inset-inline:16px; background:#1c1e21; color:#fff; padding:12px; border-radius:10px; text-align:center; display:none; }
-  .hide { display:none; }
+  :root { --blue:#1877f2; --blue-d:#166fe5; --bg:#f0f2f5; --line:#dadde1; --txt:#1c1e21; --mut:#65676b; --red:#d93025; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Hebrew","Arial Hebrew",Arial,sans-serif; background:var(--bg); color:var(--txt); line-height:1.45; -webkit-text-size-adjust:100%; }
+  .topbar { position:sticky; top:0; z-index:5; background:#fff; border-bottom:1px solid var(--line); box-shadow:0 1px 2px #0001; }
+  .topbar .in { max-width:680px; margin-inline:auto; padding:10px 16px; display:flex; align-items:center; gap:10px; }
+  .logo { width:38px; height:38px; border-radius:50%; background:var(--blue); color:#fff; display:grid; place-items:center; font-size:20px; }
+  .topbar b { font-size:19px; color:var(--blue); letter-spacing:.2px; } .topbar small { display:block; font-size:12px; color:var(--mut); margin-top:-2px; }
+  .topbar .sp { flex:1; } .topbar a { font-size:14px; color:var(--blue); text-decoration:none; font-weight:600; background:#e7f3ff; padding:7px 12px; border-radius:8px; }
+  main { max-width:680px; margin-inline:auto; padding:14px 12px 110px; }
+  h2 { font-size:17px; margin:0 0 14px; color:var(--txt); font-weight:700; display:flex; align-items:center; gap:8px; }
+  h2 i { font-style:normal; width:32px; height:32px; border-radius:50%; background:#e7f3ff; display:grid; place-items:center; font-size:16px; flex:none; }
+  .card { background:#fff; border-radius:12px; padding:16px; margin-bottom:12px; box-shadow:0 1px 2px #0002; }
+  .card.urgent { box-shadow:0 0 0 2px var(--red), 0 1px 2px #0002; } .card.urgent h2 i { background:#fde7e7; }
+  label { display:block; font-size:14px; font-weight:600; margin:12px 0 5px; color:var(--mut); }
+  input[type=text], input[type=password], input[type=number], input[type=time], input[type=date], textarea, select { width:100%; padding:11px 12px; font-size:16px; border:1px solid var(--line); border-radius:8px; font-family:inherit; background:#f5f6f7; color:var(--txt); transition:.15s; }
+  input:focus, textarea:focus, select:focus { outline:0; border-color:var(--blue); background:#fff; box-shadow:0 0 0 3px #1877f233; }
+  textarea { min-height:78px; resize:vertical; }
+  button { font-size:16px; font-weight:600; padding:11px 18px; border:0; border-radius:8px; background:var(--blue); color:#fff; font-family:inherit; cursor:pointer; transition:.15s; } button:hover { background:var(--blue-d); }
+  button.sec { background:#e7f3ff; color:var(--blue); } button.sec:hover { background:#d8ebff; }
+  button.del { background:#f0f2f5; color:#b3261e; padding:8px 14px; font-size:14px; } button.del:hover { background:#fde7e7; }
+  .card > button.sec { width:100%; margin-top:4px; }
+  .item { background:#f7f8fa; border:1px solid #e4e6eb; border-radius:10px; padding:12px; margin-bottom:10px; } .item > label { margin:10px 0 4px; } .item > label:first-child { margin-top:0; }
+  .row { display:flex; gap:8px; align-items:center; justify-content:space-between; margin-top:10px; }
+  .days { display:flex; gap:7px; flex-wrap:wrap; margin-top:4px; }
+  .days label { position:relative; margin:0; display:inline-flex; align-items:center; justify-content:center; min-width:62px; padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--txt); font-size:15px; font-weight:600; cursor:pointer; user-select:none; transition:.15s; }
+  .days label input { position:absolute; opacity:0; width:100%; height:100%; margin:0; inset:0; cursor:pointer; }
+  .days label:has(input:checked) { background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 1px 3px #1877f266; }
+  .check, .chk { display:flex !important; gap:12px; align-items:center; margin:14px 0 0; color:var(--txt); font-weight:500; font-size:15px; cursor:pointer; }
+  .check input, .chk input { appearance:none; -webkit-appearance:none; flex:none; width:44px; height:26px; border-radius:13px; background:#bcc0c4; position:relative; margin:0; cursor:pointer; transition:.2s; }
+  .check input::after, .chk input::after { content:""; position:absolute; top:3px; inset-inline-start:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 2px #0004; transition:.2s; }
+  .check input:checked, .chk input:checked { background:var(--blue); } .check input:checked::after, .chk input:checked::after { inset-inline-start:21px; }
+  .card.urgent .check input:checked { background:var(--red); }
+  .item .check { margin-top:16px; }
+  input[type=range] { accent-color:var(--blue); }
+  .hint { font-size:13px; color:var(--mut); margin:12px 0 0; }
+  .savebar { position:fixed; inset-inline:0; bottom:0; background:#ffffffee; backdrop-filter:blur(6px); border-top:1px solid var(--line); padding:10px 12px calc(10px + env(safe-area-inset-bottom)); z-index:6; }
+  .savebar button { display:block; width:100%; max-width:656px; margin-inline:auto; padding:14px; font-size:17px; }
+  .foot { text-align:center; font-size:14px; color:var(--mut); } .foot a { color:var(--blue); text-decoration:none; font-weight:600; }
+  #login { max-width:380px; margin:60px auto 0; text-align:center; } #login h2 { justify-content:center; } #login input { text-align:center; }
+  #msg { position:fixed; bottom:84px; inset-inline:16px; max-width:420px; margin-inline:auto; background:#1c1e21; color:#fff; padding:12px; border-radius:10px; text-align:center; display:none; z-index:9; box-shadow:0 4px 14px #0004; }
+  .hide { display:none !important; }
 </style>
 </head>
 <body>
-<h1>🏢 ניהול מסך הלובי</h1>
+<div class="topbar"><div class="in"><div class="logo">🏢</div><div><b>ניהול מסך הלובי</b><small>לוח הודעות הבניין</small></div><div class="sp"></div><a href="/tv" target="_blank">צפייה במסך ↗</a></div></div>
+<main>
 
 <div class="card" id="login">
-  <h2>כניסה</h2>
+  <h2><i>🔐</i>כניסה למנהל</h2>
   <input type="password" id="pw" placeholder="סיסמה" autocomplete="current-password">
   <div class="row"><span id="lerr" style="color:#b3261e"></span><button id="go">כניסה</button></div>
 </div>
 
 <div id="app" class="hide">
-  <div class="card" style="border:2px solid #d93025">
-    <h2 style="color:#d93025">🚨 הודעה דחופה (על כל המסך)</h2>
+  <div class="card urgent">
+    <h2 style="color:#d93025"><i>🚨</i>הודעה דחופה (על כל המסך)</h2>
     <textarea id="utext" placeholder="למשל: תקלה במעלית, נא להשתמש במדרגות"></textarea>
     <label class="check"><input type="checkbox" id="uactive"> להציג עכשיו על כל המסך</label>
   </div>
 
   <div class="card">
-    <h2>הודעות לדיירים (מוצגות יחד בצד)</h2>
+    <h2><i>📢</i>הודעות לדיירים (מוצגות יחד בצד)</h2>
     <div id="anns"></div>
     <button class="sec" id="add">+ הודעה חדשה</button>
   </div>
 
   <div class="card">
-    <h2>שקופיות (השטח הגדול במסך)</h2>
+    <h2><i>🖼️</i>שקופיות (השטח הגדול במסך)</h2>
     <div id="slides"></div>
     <button class="sec" id="addslide">+ שקופית חדשה</button>
     <p class="hint">טיפ ו"הידעת" מקבלים כותרת קבועה. בשקופית מותאמת אפשר לכתוב כותרת משלך.</p>
   </div>
 
   <div class="card">
-    <h2>טבלת ניקיון וגינון (שקופית)</h2>
+    <h2><i>🧹</i>טבלת ניקיון וגינון (שקופית)</h2>
     <label class="check"><input type="checkbox" id="cten"> להציג את הטבלה במסך</label>
     <label>כותרת</label><input type="text" id="cttitle">
     <label>טלפון חברת הניקיון</label><input type="text" id="ctphone">
@@ -63,21 +89,21 @@
   </div>
 
   <div class="card">
-    <h2>ימי ניקיון</h2>
-    <label class="chk"><input type="checkbox" id="clen"> להציג את פס ימי הניקיון בטלוויזיה (כשמבוטל, ההודעות מתרחבות)</label>
-    <div class="days" id="days"></div>
+    <h2><i>📅</i>ימי ניקיון</h2>
+    <label class="check"><input type="checkbox" id="clen"> להציג את פס ימי הניקיון בטלוויזיה (כשמבוטל, ההודעות מתרחבות)</label>
+    <label>ימי ניקיון</label><div class="days" id="days"></div>
     <label>שעה</label><input type="time" id="ctime">
   </div>
 
   <div class="card">
-    <h2>מוזיקת רקע</h2>
+    <h2><i>🎵</i>מוזיקת רקע</h2>
     <label class="check"><input type="checkbox" id="mon"> מוזיקה פועלת</label>
     <label>עוצמה: <span id="vol-v"></span></label><input type="range" id="vol" min="0" max="100" style="width:100%">
     <p class="hint">את קבצי המוזיקה (mp3) מעלים לתיקייה public/music במאגר ב-GitHub. עדיף מוזיקה ללא זכויות יוצרים. בטלוויזיה צריך ללחוץ פעם אחת על כפתור "הפעלת מוזיקה" אחרי שהדף נפתח.</p>
   </div>
 
   <div class="card">
-    <h2>פרטי הבניין</h2>
+    <h2><i>🏢</i>פרטי הבניין</h2>
     <label>שם / כתובת הבניין</label><input type="text" id="bname">
     <label>עיר (למזג האוויר)</label><input type="text" id="city">
     <label>שם לפרטי קשר (למטה)</label><input type="text" id="cname" placeholder="ועד הבית">
@@ -88,14 +114,15 @@
   </div>
 
   <div class="card">
-    <h2>גיבוי</h2>
+    <h2><i>💾</i>גיבוי</h2>
     <div class="row"><button class="sec" id="bk">⬇️ הורדת גיבוי</button><button class="sec" id="rs">⬆️ שחזור מגיבוי</button></div>
     <input type="file" id="rsf" accept=".json" class="hide">
   </div>
 
-  <button id="save" style="width:100%;padding:14px">💾 שמירה ועדכון המסך</button>
-  <p style="text-align:center"><a href="/tv" target="_blank">פתיחת מסך הטלוויזיה</a> · <a href="#" id="out">יציאה</a></p>
+  <p class="foot"><a href="#" id="out">יציאה</a></p>
+  <div class="savebar"><button id="save">💾 שמירה ועדכון המסך</button></div>
 </div>
+</main>
 <div id="msg"></div>
 
 <script>
@@ -115,7 +142,7 @@ function annRow(a) {
   const u = el('input', { type: 'date', className: 'until', value: a.until || '' });
   const c = el('input', { type: 'checkbox', checked: a.active, className: 'act' });
   const d = el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() });
-  w.append(t, el('label', {}, 'להציג עד תאריך (לא חובה)', u), el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
+  w.append(el('label', {}, 'תוכן ההודעה'), t, el('label', {}, 'להציג עד תאריך (לא חובה)', u), el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
   return w;
 }
 function slideRow(s) {
@@ -127,11 +154,11 @@ function slideRow(s) {
   const t = el('textarea', { value: s.text, placeholder: 'תוכן' });
   const c = el('input', { type: 'checkbox', checked: s.active, className: 'act' });
   const d = el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() });
-  const sd = el('div', { className: 'days sdays' }, ...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(s.days) || s.days.includes(i) }), n.slice(0, 3))));
+  const sd = el('div', { className: 'days sdays' }, ...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(s.days) || s.days.includes(i) }), n)));
   const sh = el('input', { type: 'checkbox', checked: !!s.shabbat, className: 'shab' });
   const sync = () => { sd.style.opacity = sh.checked ? .35 : 1; sd.querySelectorAll('input').forEach((i) => { i.disabled = sh.checked; }); };
   sh.onchange = sync; sync();
-  w.append(sel, th, ti, ic, t, el('label', {}, 'ימים להצגה (בלי סימון, השקופית לא תוצג)'), sd,
+  w.append(el('label', {}, 'סוג השקופית'), sel, el('label', {}, 'צבע ורקע'), th, el('label', {}, 'כותרת'), ti, el('label', {}, 'אייקון'), ic, el('label', {}, 'תוכן'), t, el('label', {}, 'ימים להצגה (בלי סימון, השקופית לא תוצג)'), sd,
     el('label', { className: 'check' }, sh, ' שקופית שבת: מוצגת אוטומטית רק בין כניסת שבת ליציאתה, לפי שעון שבת של אשקלון (אין אפשרות לשנות את התזמון)'),
     el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
   return w;
@@ -139,14 +166,14 @@ function slideRow(s) {
 function ctRow(r) {
   const w = el('div', { className: 'item' });
   const n = el('input', { type: 'text', className: 'ctn', value: r.name, placeholder: 'שם האזור' });
-  const days = el('div', { className: 'days' }, ...DN.map((d, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: (r.days || []).includes(i) }), d.slice(0, 3))));
-  w.append(n, days, el('div', { className: 'row' }, el('span'), el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() })));
+  const days = el('div', { className: 'days' }, ...DN.map((d, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: (r.days || []).includes(i) }), d)));
+  w.append(el('label', {}, 'שם האזור'), n, el('label', {}, 'ימי ניקיון באזור'), days, el('div', { className: 'row' }, el('span'), el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() })));
   return w;
 }
 function fill() {
   const ct = D.cleanTable || { rows: [] };
   $('cten').checked = !!ct.enabled; $('cttitle').value = ct.title || ''; $('ctphone').value = ct.phone || '';
-  $('ctdays').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(ct.days) || ct.days.includes(i) }), n.slice(0, 3))));
+  $('ctdays').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(ct.days) || ct.days.includes(i) }), n)));
   $('ctrows').replaceChildren(...(ct.rows || []).map(ctRow));
   $('bname').value = D.buildingName; $('city').value = D.city; $('showWeather').checked = D.showWeather; $('showNews').checked = D.showNews; $('rot').value = D.rotateSeconds;
   $('cname').value = D.contactName || ''; $('cphone').value = D.contactPhone || '';
