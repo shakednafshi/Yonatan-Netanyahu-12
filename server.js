@@ -29,7 +29,6 @@ const DEFAULTS = {
   contactPhone: '',
   music: { enabled: true, volume: 40 },
   slides: [
-    { id: 't1', type: 'tip', theme: 'fire', icon: '🧯', title: '', text: 'בדקו אחת לחצי שנה שגלאי העשן בבית תקין ושהסוללה שלו פועלת.', active: true },
     { id: 't6', type: 'tip', theme: 'clean', icon: '🧹', title: '', text: 'שומרים על לובי נקי: זורקים פסולת לפח, ומדווחים לוועד על לכלוך חריג.', active: true },
     { id: 't5', type: 'tip', theme: 'electric', icon: '⚡', title: '', text: 'לחצו אחת לחודש על כפתור הבדיקה (TEST) במפסק המגן (הפחת) בלוח החשמל. אם החשמל לא נותק, הזמינו חשמלאי.', active: true },
     { id: 'f1', type: 'fact', theme: 'sea', icon: '🐙', title: '', text: 'לתמנון יש שלושה לבבות.', active: true },
