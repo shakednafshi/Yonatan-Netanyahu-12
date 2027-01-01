@@ -312,9 +312,9 @@ function tableBox(ct, el, done) {
 function showSlide() {
   const ct = S.cleanTable;
   const dow = new Date().getDay(), shab = isShabbat(), okDay = (d) => !Array.isArray(d) || d.includes(dow);
-  const base = S.slides.filter((x) => x.active && (shab ? x.shabbat : !x.shabbat && okDay(x.days))); // בשבת: רק שקופית השבת (ועוד טבלת הניקיון). אחרת לפי ימי התצוגה שנבחרו
+  const base = S.slides.filter((x) => x.active && (shab ? x.shabbat : okDay(x.days))); // בתוך חלון השבת מחליט רק הכפתור "מכניסת שבת עד צאתה". מחוץ לחלון - ימי התצוגה
   if (!shab && !base.some((x) => x.id === 'p1') && !S.slides.some((x) => x.id === 'p1')) base.push({ id: 'p1', type: 'tip', theme: 'tip', icon: '🐾', text: '', pic: 1 });
-  const list = (ct && ct.enabled && ct.rows.length && (shab || okDay(ct.days)) ? [{ type: 'table', id: 'table' }] : []).concat(base);
+  const list = (ct && ct.enabled && ct.rows.length && (shab ? ct.shabbat !== false : okDay(ct.days)) ? [{ type: 'table', id: 'table' }] : []).concat(base);
   const st = $('stage'), el = $('slide');
   if (!list.length) { el.replaceChildren(); return; }
   const x = list[slideIdx++ % list.length];

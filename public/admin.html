@@ -32,6 +32,8 @@
   .days label { position:relative; margin:0; display:inline-flex; align-items:center; justify-content:center; min-width:62px; padding:9px 14px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--txt); font-size:15px; font-weight:600; cursor:pointer; user-select:none; transition:.15s; }
   .days label input { position:absolute; opacity:0; width:100%; height:100%; margin:0; inset:0; cursor:pointer; }
   .days label:has(input:checked) { background:var(--blue); border-color:var(--blue); color:#fff; box-shadow:0 1px 3px #1877f266; }
+  .days label.shabchip { flex:1 1 100%; justify-content:center; border-color:#e0b34c; background:#fff8e6; color:#7a5a00; }
+  .days label.shabchip:has(input:checked) { background:#f5b301; border-color:#f5b301; color:#3b2a00; box-shadow:0 1px 3px #f5b30188; }
   .check, .chk { display:flex !important; gap:12px; align-items:center; margin:14px 0 0; color:var(--txt); font-weight:500; font-size:15px; cursor:pointer; }
   .check input, .chk input { appearance:none; -webkit-appearance:none; flex:none; width:44px; height:26px; border-radius:13px; background:#bcc0c4; position:relative; margin:0; cursor:pointer; transition:.2s; }
   .check input::after, .chk input::after { content:""; position:absolute; top:3px; inset-inline-start:3px; width:20px; height:20px; border-radius:50%; background:#fff; box-shadow:0 1px 2px #0004; transition:.2s; }
@@ -145,6 +147,7 @@ function annRow(a) {
   w.append(el('label', {}, 'תוכן ההודעה'), t, el('label', {}, 'להציג עד תאריך (לא חובה)', u), el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
   return w;
 }
+const shabChip = (on) => el('label', { className: 'shabchip' }, el('input', { type: 'checkbox', className: 'sw', checked: on }), '🕯️ מכניסת שבת עד צאת שבת');
 function slideRow(s) {
   const w = el('div', { className: 'item' }); w.dataset.id = s.id;
   const sel = el('select', { className: 'type' }); [['tip', 'טיפ יומי'], ['fact', 'הידעת?'], ['custom', 'שקופית מותאמת']].forEach(([v, n]) => sel.append(el('option', { value: v, textContent: n, selected: s.type === v })));
@@ -154,12 +157,10 @@ function slideRow(s) {
   const t = el('textarea', { value: s.text, placeholder: 'תוכן' });
   const c = el('input', { type: 'checkbox', checked: s.active, className: 'act' });
   const d = el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() });
-  const sd = el('div', { className: 'days sdays' }, ...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(s.days) || s.days.includes(i) }), n)));
-  const sh = el('input', { type: 'checkbox', checked: !!s.shabbat, className: 'shab' });
-  const sync = () => { sd.style.opacity = sh.checked ? .35 : 1; sd.querySelectorAll('input').forEach((i) => { i.disabled = sh.checked; }); };
-  sh.onchange = sync; sync();
-  w.append(el('label', {}, 'סוג השקופית'), sel, el('label', {}, 'צבע ורקע'), th, el('label', {}, 'כותרת'), ti, el('label', {}, 'אייקון'), ic, el('label', {}, 'תוכן'), t, el('label', {}, 'ימים להצגה (בלי סימון, השקופית לא תוצג)'), sd,
-    el('label', { className: 'check' }, sh, ' שקופית שבת: מוצגת אוטומטית רק בין כניסת שבת ליציאתה, לפי שעון שבת של אשקלון (אין אפשרות לשנות את התזמון)'),
+  const sd = el('div', { className: 'days sdays' }, ...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(s.days) || s.days.includes(i) }), n)), shabChip(!!s.shabbat));
+  w.append(el('label', {}, 'סוג השקופית'), sel, el('label', {}, 'צבע ורקע'), th, el('label', {}, 'כותרת'), ti, el('label', {}, 'אייקון'), ic, el('label', {}, 'תוכן'), t,
+    el('label', {}, 'ימים להצגה (בלי סימון, השקופית לא תוצג)'), sd,
+    el('p', { className: 'hint' }, 'הכפתור הזהוב קובע אם השקופית מוצגת מכניסת שבת עד צאת שבת. בשעות האלה כפתורי הימים לא משפיעים.'),
     el('div', { className: 'row' }, el('label', { className: 'check' }, c, ' מוצגת'), d));
   return w;
 }
@@ -173,7 +174,7 @@ function ctRow(r) {
 function fill() {
   const ct = D.cleanTable || { rows: [] };
   $('cten').checked = !!ct.enabled; $('cttitle').value = ct.title || ''; $('ctphone').value = ct.phone || '';
-  $('ctdays').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(ct.days) || ct.days.includes(i) }), n)));
+  $('ctdays').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: !Array.isArray(ct.days) || ct.days.includes(i) }), n)), shabChip(ct.shabbat !== false));
   $('ctrows').replaceChildren(...(ct.rows || []).map(ctRow));
   $('bname').value = D.buildingName; $('city').value = D.city; $('showWeather').checked = D.showWeather; $('showNews').checked = D.showNews; $('rot').value = D.rotateSeconds;
   $('cname').value = D.contactName || ''; $('cphone').value = D.contactPhone || '';
@@ -187,12 +188,13 @@ function fill() {
 function collect() {
   return {
     buildingName: $('bname').value, city: $('city').value, showWeather: $('showWeather').checked, showNews: $('showNews').checked, rotateSeconds: $('rot').value,
-    cleanTable: { enabled: $('cten').checked, days: [...$('ctdays').querySelectorAll('input:checked')].map((c) => +c.value), title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
+    shabbatModel: 2,
+    cleanTable: { enabled: $('cten').checked, shabbat: $('ctdays').querySelector('.sw').checked, days: [...$('ctdays').querySelectorAll('input:checked:not(.sw)')].map((c) => +c.value), title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
     contactName: $('cname').value, contactPhone: $('cphone').value,
     music: { enabled: $('mon').checked, volume: +$('vol').value },
     urgent: { text: $('utext').value, active: $('uactive').checked },
     announcements: [...$('anns').children].map((w) => ({ id: w.dataset.id, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, until: w.querySelector('.until').value })),
-    slides: [...$('slides').children].map((w) => ({ id: w.dataset.id, type: w.querySelector('.type').value, title: w.querySelector('.ttl').value, icon: w.querySelector('.icon').value, theme: w.querySelector('.theme').value, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, shabbat: w.querySelector('.shab').checked, days: [...w.querySelectorAll('.sdays input:checked')].map((c) => +c.value) })),
+    slides: [...$('slides').children].map((w) => ({ id: w.dataset.id, type: w.querySelector('.type').value, title: w.querySelector('.ttl').value, icon: w.querySelector('.icon').value, theme: w.querySelector('.theme').value, text: w.querySelector('textarea').value, active: w.querySelector('.act').checked, shabbat: w.querySelector('.sw').checked, days: [...w.querySelectorAll('.sdays input:checked:not(.sw)')].map((c) => +c.value) })),
     cleaning: { enabled: $('clen').checked, days: [...$('days').querySelectorAll('input:checked')].map((c) => +c.value), time: $('ctime').value, note: D.cleaning?.note || '' },
   };
 }
