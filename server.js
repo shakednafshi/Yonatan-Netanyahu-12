@@ -7,6 +7,7 @@ const PORT = process.env.PORT || 3000;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '1234';
 const DATA_DIR = process.env.DATA_DIR || __dirname;
 const DATA_FILE = path.join(DATA_DIR, 'data.json');
+const BUILD = String(process.env.RENDER_GIT_COMMIT || Date.now()).slice(0, 12); // משתנה בכל העלאה: הטלוויזיה טוענת את עצמה מחדש
 const PUBLIC = path.join(__dirname, 'public');
 
 const DEFAULTS = {
@@ -243,7 +244,7 @@ http.createServer(async (req, res) => {
     if (url.pathname === '/api/state') {
       const d = load();
       const [weather, news] = await Promise.all([d.showWeather ? getWeather(d.city) : null, d.showNews ? getNews() : null]);
-      return send(res, 200, { ...d, weather, news });
+      return send(res, 200, { ...d, weather, news, build: BUILD });
     }
     if (url.pathname === '/api/music') {
       let files = [];

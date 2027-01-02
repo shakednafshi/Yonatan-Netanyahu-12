@@ -239,7 +239,7 @@ Object.entries(THEMES).forEach(([k, t]) => {
 });
 // תמונות מוכנות לשקופיות (לפי מזהה השקופית). אם אין תמונה, מוצגת שקופית עם רקע מאויר
 const PICS = { t1:1, t6:1, t5:1, f1:1, t2:1, f2:1, t3:1, f3:1, t4:1, f4:1, p1:1, sh1:1, table:1 };
-const PIC_VER = '20261229b'; // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
+let PIC_VER = (() => { try { return localStorage.getItem('lobbyBuild') || '20261229b'; } catch { return '20261229b'; } })(); // להעלות כשמחליפים תמונה, כדי שהדפדפן יטען מחדש
 let picFlip = false;
 function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
@@ -402,10 +402,16 @@ function applyState(d) {
   if (first) showSlide();
   if (changed) { clearInterval(slideTimer); slideTimer = setInterval(showSlide, S.rotateSeconds * 1000); }
 }
+let BUILD = null; // גרסת השרת שהדף נטען איתה
 async function refresh() {
   try {
     const d = await (await fetch('/api/state', { cache:'no-store' })).json();
     if (!d || !d.announcements) return;
+    if (d.build) {
+      if (BUILD === null) BUILD = d.build;
+      else if (BUILD !== d.build) { try { localStorage.setItem('lobbyBuild', d.build); localStorage.setItem('lobbyState', JSON.stringify(d)); } catch {} location.reload(); return; }
+      PIC_VER = d.build; try { localStorage.setItem('lobbyBuild', d.build); } catch {}
+    }
     applyState(d);
     try { localStorage.setItem('lobbyState', JSON.stringify(d)); } catch { /* אין אחסון */ }
   } catch { /* ללא רשת: ממשיכים להציג את המצב האחרון */ }
