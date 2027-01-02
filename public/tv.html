@@ -88,8 +88,11 @@
   .tpanel .tbl .tt { font-size:3.5vh; margin-bottom:1vh; } .tpanel .tbl .tp { font-size:2.7vh; margin-bottom:1.4vh; }
   .tpanel .tbl th, .tpanel .tbl td { font-size:2.2vh; padding:1.1vh .2vw; white-space:nowrap; } .tpanel .tbl td.v { font-size:2.8vh; } .tpanel .tbl td.name { padding-inline:.8vw; }
   .tpanel .tbl table { border-spacing:.6vh; }
-  .pic { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; visibility:hidden; z-index:3; transition:opacity .9s ease, visibility 0s .9s; }
-  .pic.on { opacity:1; visibility:visible; transition:opacity .9s ease; }
+  /* מעבר חלק: התמונה הנכנסת נמסה מעל הקודמת (z-index גבוה), והיוצאת נשארת מלאה מתחתיה ונעלמת רק אחרי שהחדשה כיסתה הכול. כך אף פעם לא נראה הרקע הכחול */
+  .pic { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; visibility:hidden; z-index:3; transition:opacity 0s .95s, visibility 0s .95s; }
+  .pic.fade { transition:opacity .9s ease, visibility 0s .9s; }
+  .pic.on { opacity:1; visibility:visible; z-index:6; transition:opacity .9s ease; }
+  .bg.now { transition:none !important; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -245,11 +248,12 @@ function showPic(id, done) {
   const on = picFlip ? $('picA') : $('picB'), off = picFlip ? $('picB') : $('picA');
   const im = new Image();
   im.onload = () => { (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => {
-    on.src = im.src; picFlip = !picFlip; on.classList.add('on'); off.classList.remove('on'); done(true); }); };
+    on.src = im.src; picFlip = !picFlip; on.classList.remove('fade'); off.classList.remove('fade'); on.classList.add('on'); off.classList.remove('on'); done(true); }); };
   im.onerror = () => done(false);
   im.src = '/slides/' + id + '.jpg?v=' + PIC_VER;
 }
-function hidePics() { $('picA').classList.remove('on'); $('picB').classList.remove('on'); }
+function hidePics(fade) { ['picA', 'picB'].forEach((i) => { const p = $(i); p.classList.toggle('fade', !!fade && p.classList.contains('on')); p.classList.remove('on'); }); }
+let slideTok = 0;
 // טבלת הניקיון: התמונה המקורית שלך, ועליה תיקונים קטנים בתאים לפי הימים שהוגדרו בניהול
 const T_BAKED = [[0, 2, 4], [1], [3], [0, 1, 2, 3, 4, 5], [0, 1, 2, 3, 4, 5]];
 // מסגרת הניאון: הזוהר מצויר פעם אחת בלבד לתמונה, ואחר כך רק מוזז (transform) בכרטיס המסך.
@@ -306,6 +310,7 @@ function tableBox(ct, el, done) {
     }
     const parts = [box]; if (neon) parts.push(neon);
     if (bw < W - 2) { const bg = document.createElement('div'); bg.className = 'tbbg'; bg.style.backgroundImage = 'url(' + SRC + '?v=' + PIC_VER + ')'; parts.unshift(bg); } // הרקע המטושטש נוצר רק כשרואים אותו
+    hidePics(); $('stage').querySelectorAll('.bg').forEach((b) => b.classList.remove('on')); // התמונה הקודמת נשארת מתחת עד שהטבלה נמסה פנימה
     el.replaceChildren(...parts); el.style.opacity = 1; done(true);
   };
   box.append(img); img.src = SRC + '?v=' + PIC_VER; img.className = 'tbimg';
@@ -320,11 +325,15 @@ function showSlide() {
   const st = $('stage'), el = $('slide');
   if (!list.length) { el.replaceChildren(); return; }
   const x = list[slideIdx++ % list.length];
-  el.style.opacity = 0;
+  const tok = ++slideTok, isPic = x.type !== 'table' && x.id && PICS[x.id];
+  if (!isPic) el.style.opacity = 0;
   const themed = () => {
-    hidePics();
+    const picOn = $('picA').classList.contains('on') || $('picB').classList.contains('on');
+    const bgs = st.querySelectorAll('.bg'); if (picOn) bgs.forEach((b) => b.classList.add('now'));
+    hidePics(true);
     const key = x.type === 'table' ? 'clean' : (x.theme === 'nature' && x.icon === '🐝') ? 'honey' : THEMES[x.theme] ? x.theme : x.type;
-    st.querySelectorAll('.bg').forEach((b) => b.classList.toggle('on', b.dataset.k === key));
+    bgs.forEach((b) => b.classList.toggle('on', b.dataset.k === key));
+    if (picOn) setTimeout(() => bgs.forEach((b) => b.classList.remove('now')), 80);
     if (x.type === 'table') { el.replaceChildren(buildTable(ct)); fitTable(el); el.style.opacity = 1; return; }
     if (x.pic) { if (list.length > 1) showSlide(); return; }
     const ico = document.createElement('div'); ico.className = 'ico'; ico.textContent = x.icon || ICON[x.type];
@@ -338,8 +347,8 @@ function showSlide() {
     el.style.opacity = 1;
   };
   st.classList.toggle('tbl', x.type === 'table');
-  if (x.type === 'table') { hidePics(); st.querySelectorAll('.bg').forEach((b) => b.classList.remove('on')); tableBox(ct, el, (ok) => { if (!ok) themed(); }); }
-  else if (x.id && PICS[x.id]) showPic(x.id, (ok) => { if (ok) { if (x.type === 'table') { const p = document.createElement('div'); p.className = 'tpanel'; p.append(buildTable(ct)); el.replaceChildren(p); fitTable(p); el.style.opacity = 1; } else el.replaceChildren(); } else themed(); });
+  if (x.type === 'table') { tableBox(ct, el, (ok) => { if (!ok) themed(); }); }
+  else if (x.id && PICS[x.id]) showPic(x.id, (ok) => { if (ok) { if (x.type === 'table') { const p = document.createElement('div'); p.className = 'tpanel'; p.append(buildTable(ct)); el.replaceChildren(p); fitTable(p); el.style.opacity = 1; } else setTimeout(() => { if (tok === slideTok) el.replaceChildren(); }, 1000); } else themed(); });
   else setTimeout(themed, 900);
 }
 // ---------- כותרות נעות ----------
