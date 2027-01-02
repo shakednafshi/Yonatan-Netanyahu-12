@@ -49,6 +49,7 @@
   #msg { position:fixed; bottom:84px; inset-inline:16px; max-width:420px; margin-inline:auto; background:#1c1e21; color:#fff; padding:12px; border-radius:10px; text-align:center; display:none; z-index:9; box-shadow:0 4px 14px #0004; }
   .chead { display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; } .chead h2 { margin:0; } .tgl { width:34px; height:34px; border-radius:50%; background:#e7f3ff; color:var(--blue); display:grid; place-items:center; font-size:18px; transition:transform .2s; } .chead[aria-expanded=true] .tgl { transform:rotate(180deg); }
   .item.hol { padding:10px 12px; margin-bottom:8px; }
+  .cnt { font-size:13px; color:var(--mut); font-weight:600; }
   .hbrow { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:15px; color:var(--mut); font-weight:600; } .hbrow input { width:78px; text-align:center; padding:8px; }
   .hide { display:none !important; }
 </style>
@@ -70,22 +71,26 @@
     <label class="check"><input type="checkbox" id="uactive"> להציג עכשיו על כל המסך</label>
   </div>
 
-  <div class="card">
-    <h2><i>📢</i>הודעות לדיירים (מוצגות יחד בצד)</h2>
-    <div id="anns"></div>
-    <button class="sec" id="add">+ הודעה חדשה</button>
+  <div class="card coll">
+    <div class="chead" role="button" tabindex="0" aria-expanded="false"><h2><i>📢</i>הודעות לדיירים <small class="cnt" id="anns-n"></small></h2><span class="tgl">▾</span></div>
+    <div class="cbody hide">
+      <div id="anns" style="margin-top:14px"></div>
+      <button class="sec" id="add">+ הודעה חדשה</button>
+    </div>
   </div>
 
-  <div class="card">
-    <h2><i>🖼️</i>שקופיות (השטח הגדול במסך)</h2>
-    <div id="slides"></div>
-    <button class="sec" id="addslide">+ שקופית חדשה</button>
-    <p class="hint">טיפ ו"הידעת" מקבלים כותרת קבועה. בשקופית מותאמת אפשר לכתוב כותרת משלך.</p>
+  <div class="card coll">
+    <div class="chead" role="button" tabindex="0" aria-expanded="false"><h2><i>🖼️</i>טיפים ושקופיות <small class="cnt" id="slides-n"></small></h2><span class="tgl">▾</span></div>
+    <div class="cbody hide">
+      <div id="slides" style="margin-top:14px"></div>
+      <button class="sec" id="addslide">+ שקופית חדשה</button>
+      <p class="hint">טיפ ו"הידעת" מקבלים כותרת קבועה. בשקופית מותאמת אפשר לכתוב כותרת משלך.</p>
+    </div>
   </div>
 
-  <div class="card" id="holcard">
-    <div class="chead" id="holhead" role="button" tabindex="0" aria-expanded="false"><h2><i>🕎</i>חגי ישראל</h2><span class="tgl" id="holtgl">▾</span></div>
-    <div id="holbody" class="hide">
+  <div class="card coll" id="holcard">
+    <div class="chead" role="button" tabindex="0" aria-expanded="false"><h2><i>🕎</i>חגי ישראל</h2><span class="tgl">▾</span></div>
+    <div class="cbody hide" id="holbody">
       <p class="hint" style="margin-top:12px">ברכת החג מוצגת אוטומטית לפי הלוח העברי, מ-6 בבוקר ביום החג ועד צאתו, וחוזרת בכל שנה. אין צורך לעדכן תאריכים.</p>
       <div id="hols" style="margin-top:12px"></div>
       <label class="check"><input type="checkbox" id="holmute"> להפסיק את המוזיקה בחגים, כמו בשבת</label>
@@ -235,8 +240,9 @@ $('pw').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
 $('add').onclick = () => { const r = annRow({ id: 'n' + Date.now(), text: '', active: true }); $('anns').append(r); r.querySelector('textarea').focus(); };
 $('addslide').onclick = () => { const r = slideRow({ id: 's' + Date.now(), type: 'tip', text: '', active: true }); $('slides').append(r); r.querySelector('textarea').focus(); };
 $('ctadd').onclick = () => { const r = ctRow({ name: '', days: [] }); $('ctrows').append(r); r.querySelector('.ctn').focus(); };
-const holToggle = () => { const o = $('holhead').getAttribute('aria-expanded') !== 'true'; $('holhead').setAttribute('aria-expanded', o); $('holbody').classList.toggle('hide', !o); };
-$('holhead').onclick = holToggle; $('holhead').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); holToggle(); } };
+document.querySelectorAll('.card.coll').forEach((c) => { const h = c.querySelector('.chead'), b = c.querySelector('.cbody'); const t = () => { const o = h.getAttribute('aria-expanded') !== 'true'; h.setAttribute('aria-expanded', o); b.classList.toggle('hide', !o); }; h.onclick = t; h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t(); } }; });
+const counts = () => { $('anns-n').textContent = '(' + $('anns').children.length + ')'; $('slides-n').textContent = '(' + $('slides').children.length + ')'; };
+new MutationObserver(counts).observe($('anns'), { childList: true }); new MutationObserver(counts).observe($('slides'), { childList: true });
 $('vol').oninput = () => { $('vol-v').textContent = $('vol').value; };
 $('out').onclick = (e) => { e.preventDefault(); localStorage.removeItem('lobbyPw'); location.reload(); };
 $('save').onclick = async () => { try { D = await api('POST', collect()); fill(); toast('נשמר! המסך יתעדכן תוך חצי דקה ✅'); } catch { toast('השמירה נכשלה'); } };
