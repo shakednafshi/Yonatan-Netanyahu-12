@@ -29,7 +29,7 @@ const DEFAULTS = {
   contactName: '',
   contactPhone: '',
   music: { enabled: true, volume: 40 },
-  holidays: { mute: true, items: { rosh: { on: true, before: 3 }, kippur: { on: true, before: 3 }, sukkot: { on: true, before: 3 }, hanukkah: { on: true }, purim: { on: true, before: 3 }, pesach: { on: true, before: 5 }, atzmaut: { on: true }, shavuot: { on: true, before: 3 } } },
+  holidays: { mute: true, items: { rosh: { on: true }, kippur: { on: true }, sukkot: { on: true }, hanukkah: { on: true }, purim: { on: true }, pesach: { on: true }, atzmaut: { on: true }, shavuot: { on: true } } },
   slides: [
     { id: 't1', type: 'tip', theme: 'fire', icon: '🧯', title: '', text: 'בדקו אחת לחצי שנה שגלאי העשן בבית תקין ושהסוללה שלו פועלת.', active: true },
     { id: 't6', type: 'tip', theme: 'clean', icon: '🧹', title: '', text: 'שומרים על לובי נקי: זורקים פסולת לפח, ומדווחים לוועד על לכלוך חריג.', active: true },
@@ -196,14 +196,10 @@ const readBody = (req) => new Promise((ok, no) => {
 });
 const authed = (req) => req.headers['x-admin-password'] === ADMIN_PASSWORD;
 
-// חגי ישראל: לכל חג מתג הצגה, ולחלק מהם "כמה ימים לפני החג להתחיל להציג" (0 עד 30)
+// חגי ישראל: לכל חג מתג הצגה, ומתג אחד להפסקת מוזיקה בימי חג
 function cleanHolidays(h, old) {
   const base = DEFAULTS.holidays, src = h && typeof h === 'object' ? h : (old || base), items = {};
-  for (const k of Object.keys(base.items)) {
-    const it = (src.items && src.items[k]) || {}, def = base.items[k];
-    items[k] = { on: it.on !== false };
-    if (def.before !== undefined) { const n = Math.round(Number(it.before)); items[k].before = Number.isFinite(n) && it.before !== '' && it.before !== null ? Math.min(30, Math.max(0, n)) : def.before; }
-  }
+  for (const k of Object.keys(base.items)) items[k] = { on: !(src.items && src.items[k]) || src.items[k].on !== false };
   return { mute: src.mute !== false, items };
 }
 

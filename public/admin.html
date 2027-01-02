@@ -47,6 +47,8 @@
   .foot { text-align:center; font-size:14px; color:var(--mut); } .foot a { color:var(--blue); text-decoration:none; font-weight:600; }
   #login { max-width:380px; margin:60px auto 0; text-align:center; } #login h2 { justify-content:center; } #login input { text-align:center; }
   #msg { position:fixed; bottom:84px; inset-inline:16px; max-width:420px; margin-inline:auto; background:#1c1e21; color:#fff; padding:12px; border-radius:10px; text-align:center; display:none; z-index:9; box-shadow:0 4px 14px #0004; }
+  .chead { display:flex; align-items:center; justify-content:space-between; cursor:pointer; user-select:none; } .chead h2 { margin:0; } .tgl { width:34px; height:34px; border-radius:50%; background:#e7f3ff; color:var(--blue); display:grid; place-items:center; font-size:18px; transition:transform .2s; } .chead[aria-expanded=true] .tgl { transform:rotate(180deg); }
+  .item.hol { padding:10px 12px; margin-bottom:8px; }
   .hbrow { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:15px; color:var(--mut); font-weight:600; } .hbrow input { width:78px; text-align:center; padding:8px; }
   .hide { display:none !important; }
 </style>
@@ -81,12 +83,14 @@
     <p class="hint">טיפ ו"הידעת" מקבלים כותרת קבועה. בשקופית מותאמת אפשר לכתוב כותרת משלך.</p>
   </div>
 
-  <div class="card">
-    <h2><i>🕎</i>חגי ישראל</h2>
-    <p class="hint" style="margin-top:0">ברכות החג מוצגות אוטומטית לפי הלוח העברי, וחוזרות בכל שנה. הן נעלמות בסיום החג, ואין צורך לעדכן תאריכים.</p>
-    <div id="hols" style="margin-top:12px"></div>
-    <label class="check"><input type="checkbox" id="holmute"> להפסיק את המוזיקה בימי חג, כמו בשבת</label>
-    <p class="hint">המוזיקה נעצרת מכניסת החג ועד צאתו: ראש השנה, יום כיפור, היום הראשון והאחרון של סוכות ופסח, שבועות, פורים ויום העצמאות. בחול המועד היא ממשיכה.</p>
+  <div class="card" id="holcard">
+    <div class="chead" id="holhead" role="button" tabindex="0" aria-expanded="false"><h2><i>🕎</i>חגי ישראל</h2><span class="tgl" id="holtgl">▾</span></div>
+    <div id="holbody" class="hide">
+      <p class="hint" style="margin-top:12px">ברכת החג מוצגת אוטומטית לפי הלוח העברי, מ-6 בבוקר ביום החג ועד צאתו, וחוזרת בכל שנה. אין צורך לעדכן תאריכים.</p>
+      <div id="hols" style="margin-top:12px"></div>
+      <label class="check"><input type="checkbox" id="holmute"> להפסיק את המוזיקה בחגים, כמו בשבת</label>
+      <p class="hint">המוזיקה נעצרת מכניסת החג ועד צאתו: ראש השנה, יום כיפור, היום הראשון והאחרון של סוכות ופסח, ושבועות. בחול המועד, בחנוכה, בפורים וביום העצמאות היא ממשיכה (חוץ מבשבת).</p>
+    </div>
   </div>
 
   <div class="card">
@@ -185,15 +189,12 @@ function holRange(k) {
   const n = window.Hol && Hol.next(k, new Date()); if (!n) return '';
   const f = (u, y) => new Date(u).toLocaleDateString('he-IL', { timeZone: 'UTC', day: 'numeric', month: 'long', ...(y ? { year: 'numeric' } : {}) });
   const cross = new Date(n.first).getUTCFullYear() !== new Date(n.last).getUTCFullYear();
-  return 'התאריך הקרוב: ' + (n.first === n.last ? f(n.first, 1) : cross ? f(n.first, 1) + ' עד ' + f(n.last, 1) : f(n.first) + ' עד ' + f(n.last, 1)) + ' (החג מתחיל בערב שלפני)';
+  return 'התאריך הקרוב: ' + (n.first === n.last ? f(n.first, 1) : cross ? f(n.first, 1) + ' עד ' + f(n.last, 1) : f(n.first) + ' עד ' + f(n.last, 1));
 }
 function holRow(d, cfg) {
-  const c = Hol.cfgOf(cfg, d.key), w = el('div', { className: 'item' }); w.dataset.k = d.key;
+  const c = Hol.cfgOf(cfg, d.key), w = el('div', { className: 'item hol' }); w.dataset.k = d.key;
   const on = el('input', { type: 'checkbox', checked: c.on, className: 'hon' });
-  w.append(el('label', { className: 'check', style: 'margin-top:0;font-weight:700' }, on, ' ' + d.name));
-  if (d.before !== null) w.append(el('div', { className: 'hbrow' }, el('span', {}, 'להתחיל להציג'), el('input', { type: 'number', className: 'hb', min: 0, max: 30, value: c.before }), el('span', {}, 'ימים לפני החג')));
-  else w.append(el('p', { className: 'hint', style: 'margin-top:8px' }, d.key === 'hanukkah' ? 'מתחיל בשקיעה של ערב החג, ומחליף נר בכל שקיעה עד הנר השמיני.' : 'מתחיל רק אחרי שיום הזיכרון נגמר, ונעלם בסיום היום.'));
-  w.append(el('p', { className: 'hint', style: 'margin-top:8px' }, holRange(d.key)));
+  w.append(el('label', { className: 'check', style: 'margin-top:0;font-weight:700' }, on, ' ' + d.name), el('p', { className: 'hint', style: 'margin:6px 0 0' }, holRange(d.key)));
   return w;
 }
 function fill() {
@@ -215,7 +216,7 @@ function collect() {
   return {
     buildingName: $('bname').value, city: $('city').value, showWeather: $('showWeather').checked, showNews: $('showNews').checked, rotateSeconds: $('rot').value,
     shabbatModel: 2,
-    holidays: { mute: $('holmute').checked, items: Object.fromEntries([...$('hols').children].map((w) => [w.dataset.k, Object.assign({ on: w.querySelector('.hon').checked }, w.querySelector('.hb') ? { before: w.querySelector('.hb').value } : {})])) },
+    holidays: { mute: $('holmute').checked, items: Object.fromEntries([...$('hols').children].map((w) => [w.dataset.k, { on: w.querySelector('.hon').checked }])) },
     cleanTable: { enabled: $('cten').checked, shabbat: $('ctdays').querySelector('.sw').checked, days: [...$('ctdays').querySelectorAll('input:checked:not(.sw)')].map((c) => +c.value), title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
     contactName: $('cname').value, contactPhone: $('cphone').value,
     music: { enabled: $('mon').checked, volume: +$('vol').value },
@@ -234,6 +235,8 @@ $('pw').onkeydown = (e) => { if (e.key === 'Enter') $('go').click(); };
 $('add').onclick = () => { const r = annRow({ id: 'n' + Date.now(), text: '', active: true }); $('anns').append(r); r.querySelector('textarea').focus(); };
 $('addslide').onclick = () => { const r = slideRow({ id: 's' + Date.now(), type: 'tip', text: '', active: true }); $('slides').append(r); r.querySelector('textarea').focus(); };
 $('ctadd').onclick = () => { const r = ctRow({ name: '', days: [] }); $('ctrows').append(r); r.querySelector('.ctn').focus(); };
+const holToggle = () => { const o = $('holhead').getAttribute('aria-expanded') !== 'true'; $('holhead').setAttribute('aria-expanded', o); $('holbody').classList.toggle('hide', !o); };
+$('holhead').onclick = holToggle; $('holhead').onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); holToggle(); } };
 $('vol').oninput = () => { $('vol-v').textContent = $('vol').value; };
 $('out').onclick = (e) => { e.preventDefault(); localStorage.removeItem('lobbyPw'); location.reload(); };
 $('save').onclick = async () => { try { D = await api('POST', collect()); fill(); toast('נשמר! המסך יתעדכן תוך חצי דקה ✅'); } catch { toast('השמירה נכשלה'); } };

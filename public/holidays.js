@@ -1,7 +1,7 @@
 // חגי ישראל: תאריכים לפי הלוח העברי (Intl, בלי תלויות ובלי אינטרנט), שקיעה לאשקלון, והפסקת מוזיקה בימי חג.
 // משמש גם את מסך הטלוויזיה וגם את דף הניהול.
 (function (g) {
-  const DAY = 864e5, IN_MIN = 30, OUT_MIN = 42; // כמו בשבת: 30 דקות לפני השקיעה בערב החג, 42 דקות אחריה במוצאי החג
+  const DAY = 864e5, IN_MIN = 30, OUT_MIN = 42, START_HOUR = 6; // ברכת החג מוצגת מ-06:00 בבוקר של יום החג, // כמו בשבת: 30 דקות לפני השקיעה בערב החג, 42 דקות אחריה במוצאי החג
   const HEB = new Intl.DateTimeFormat('en-u-ca-hebrew', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
   const cache = new Map();
   function heb(u) {
@@ -23,16 +23,16 @@
     return Date.UTC(y, m, d) + (720 - 4 * lon - eq + 4 * ha) * 60000;
   }
   const sun = (u) => sunsetMs(...ymd(u));
-  // שם, תמונה, וברירת מחדל ל"כמה ימים לפני החג להתחיל להציג" (null = אין שדה כזה)
+  // שם ותמונה לכל חג
   const DEFS = [
-    { key: 'rosh', name: 'ראש השנה', img: 'rosh-hashana', before: 3 },
-    { key: 'kippur', name: 'יום כיפור', img: 'yom-kippur', before: 3 },
-    { key: 'sukkot', name: 'סוכות', img: 'sukkot', before: 3 },
-    { key: 'hanukkah', name: 'חנוכה (8 תמונות, מתחלפות בשקיעה)', img: 'hanukkah-', before: null },
-    { key: 'purim', name: 'פורים', img: 'purim', before: 3 },
-    { key: 'pesach', name: 'פסח', img: 'pesach', before: 5 },
-    { key: 'atzmaut', name: 'יום העצמאות (מוצג מיציאת יום הזיכרון)', img: 'independence', before: null },
-    { key: 'shavuot', name: 'שבועות', img: 'shavuot', before: 3 },
+    { key: 'rosh', name: 'ראש השנה', img: 'rosh-hashana' },
+    { key: 'kippur', name: 'יום כיפור', img: 'yom-kippur' },
+    { key: 'sukkot', name: 'סוכות', img: 'sukkot' },
+    { key: 'hanukkah', name: 'חנוכה (8 תמונות, מתחלפות בשקיעה)', img: 'hanukkah-' },
+    { key: 'purim', name: 'פורים', img: 'purim' },
+    { key: 'pesach', name: 'פסח', img: 'pesach' },
+    { key: 'atzmaut', name: 'יום העצמאות (מוצג מיציאת יום הזיכרון)', img: 'independence' },
+    { key: 'shavuot', name: 'שבועות', img: 'shavuot' },
   ];
   // מה קורה ביום אזרחי אחד: אילו חגים מציגים בו ברכה, והאם זה יום חג שבו המוזיקה נעצרת
   function info(u) {
@@ -43,10 +43,10 @@
       if (h.d >= 15 && h.d <= 22) { keys.push('sukkot'); if (h.d === 15 || h.d === 22) yt = true; } // סוכות ושמיני עצרת. חול המועד בלי הפסקת מוזיקה
     } else if (h.m === 'Nisan' && h.d >= 15 && h.d <= 21) { keys.push('pesach'); if (h.d === 15 || h.d === 21) yt = true; }
     else if (h.m === 'Sivan' && h.d === 6) { keys.push('shavuot'); yt = true; }
-    if (h.d === 14 && (h.m === 'Adar' || h.m === 'Adar II')) { keys.push('purim'); yt = true; }
+    if (h.d === 14 && (h.m === 'Adar' || h.m === 'Adar II')) keys.push('purim'); // בפורים וביום העצמאות המוזיקה ממשיכה (חוץ משבת)
     if (h.m === 'Iyar' && h.d >= 2 && h.d <= 7) { // ה' באייר, עם ההקדמות/דחיות הרשמיות: שישי או שבת -> חמישי, שני -> שלישי
       const base = u + (5 - h.d) * DAY, w = new Date(base).getUTCDay();
-      if ((w === 5 ? base - DAY : w === 6 ? base - 2 * DAY : w === 1 ? base + DAY : base) === u) { keys.push('atzmaut'); yt = true; }
+      if ((w === 5 ? base - DAY : w === 6 ? base - 2 * DAY : w === 1 ? base + DAY : base) === u) keys.push('atzmaut');
     }
     return { keys, yt };
   }
@@ -62,7 +62,7 @@
     for (let i = 0; i < 8; i++) { const h = heb(eff - i * DAY); if (h.m === 'Kislev' && h.d === 25) return i + 1; }
     return 0;
   }
-  const cfgOf = (cfg, k) => { const it = (cfg && cfg.items && cfg.items[k]) || {}, def = DEFS.find((x) => x.key === k); return { on: it.on !== false, before: Number.isFinite(+it.before) && it.before !== '' && it.before !== null ? Math.min(30, Math.max(0, +it.before)) : def.before }; };
+  const cfgOf = (cfg, k) => ({ on: !(cfg && cfg.items && cfg.items[k]) || cfg.items[k].on !== false });
   // מזהי התמונות שצריך להציג עכשיו (למשל ['rosh-hashana'] או ['hanukkah-3'])
   function active(now, cfg) {
     const t = uOf(now), out = [], gr = groupsOf(t - 9 * DAY, t + 31 * DAY);
@@ -70,7 +70,7 @@
       if (!cfgOf(cfg, d.key).on) continue;
       if (d.key === 'hanukkah') { const n = hanukkahNight(now); if (n) out.push('hanukkah-' + n); continue; }
       for (const g2 of gr[d.key] || []) {
-        const [fy, fm, fd] = ymd(g2.first), start = d.key === 'atzmaut' ? sun(g2.first - DAY) + OUT_MIN * 6e4 : new Date(fy, fm, fd).getTime() - cfgOf(cfg, d.key).before * DAY;
+        const [fy, fm, fd] = ymd(g2.first), start = d.key === 'atzmaut' ? sun(g2.first - DAY) + OUT_MIN * 6e4 : new Date(fy, fm, fd, START_HOUR).getTime();
         if (now.getTime() >= start && now.getTime() <= sun(g2.last) + OUT_MIN * 6e4) { out.push(d.img); break; }
       }
     }
