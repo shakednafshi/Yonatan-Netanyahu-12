@@ -48,8 +48,12 @@
       const base = u + (5 - h.d) * DAY, w = new Date(base).getUTCDay();
       if ((w === 5 ? base - DAY : w === 6 ? base - 2 * DAY : w === 1 ? base + DAY : base) === u) keys.push('atzmaut');
     }
-    return { keys, yt };
+    let mem = false; // יום השואה והגבורה: כ"ז בניסן, עם הזזה: שישי -> חמישי, ראשון -> שני
+    if (h.m === 'Nisan' && h.d >= 26 && h.d <= 28) { const base = u + (27 - h.d) * DAY, w = new Date(base).getUTCDay(); mem = (w === 5 ? base - DAY : w === 0 ? base + DAY : base) === u; }
+    return { keys, yt, mem };
   }
+  // ימי זיכרון (השואה והגבורה, וזיכרון לחללי צה"ל): בלי מוזיקה מהערב שלפני ועד צאת היום
+  const memDay = (u) => info(u).mem || info(u + DAY).keys.includes('atzmaut');
   function groupsOf(from, to) { // { מפתח: [ {first,last} ] } לימים אזרחיים בטווח
     const days = {};
     for (let u = from; u <= to; u += DAY) for (const k of info(u).keys) (days[k] = days[k] || []).push(u);
@@ -78,7 +82,7 @@
   }
   function isChag(now) { // מכניסת החג עד צאתו (ימי טוב בלבד)
     const t = uOf(now), ms = now.getTime();
-    if (info(t + DAY).keys.includes('atzmaut') && ms <= sun(t) + OUT_MIN * 6e4) return true; // יום הזיכרון: בלי מוזיקה מהבוקר ועד צאתו, וביום העצמאות המוזיקה חוזרת
+    if ((memDay(t) && ms <= sun(t) + OUT_MIN * 6e4) || (memDay(t + DAY) && ms >= sun(t))) return true;
     return (info(t).yt && ms <= sun(t) + OUT_MIN * 6e4) || (info(t + DAY).yt && ms >= sun(t) - IN_MIN * 6e4);
   }
   function next(key, now) { // התאריך הקרוב של החג (או הנוכחי): { first, last } כחצות UTC, או null
