@@ -124,8 +124,9 @@
     <p class="hint">את קבצי המוזיקה (mp3) מעלים לתיקייה public/music במאגר ב-GitHub. עדיף מוזיקה ללא זכויות יוצרים. בטלוויזיה צריך ללחוץ פעם אחת על כפתור "הפעלת מוזיקה" אחרי שהדף נפתח.</p>
   </div>
 
-  <div class="card">
-    <h2><i>🏢</i>פרטי הבניין</h2>
+  <div class="card coll">
+    <div class="chead" role="button" tabindex="0" aria-expanded="false"><h2><i>🏢</i>פרטי הבניין</h2><span class="tgl">▾</span></div>
+    <div class="cbody hide">
     <label>שם / כתובת הבניין</label><input type="text" id="bname">
     <label>עיר (למזג האוויר)</label><input type="text" id="city">
     <label>שם לפרטי קשר (למטה)</label><input type="text" id="cname" placeholder="ועד הבית">
@@ -133,6 +134,7 @@
     <label class="check"><input type="checkbox" id="showWeather"> להציג מזג אוויר</label>
     <label class="check"><input type="checkbox" id="showNews"> להציג חדשות Ynet</label>
     <label>זמן בין שקופיות (שניות)</label><input type="number" id="rot" min="4" max="60">
+    </div>
   </div>
 
   <div class="card">
