@@ -315,7 +315,7 @@ function showSlide() {
   const dow = new Date().getDay(), shab = isShabbat(), okDay = (d) => !Array.isArray(d) || d.includes(dow);
   const base = S.slides.filter((x) => x.active && (shab ? x.shabbat : okDay(x.days))); // בתוך חלון השבת מחליט רק הכפתור "מכניסת שבת עד צאתה". מחוץ לחלון - ימי התצוגה
   if (!shab && !base.some((x) => x.id === 'p1') && !S.slides.some((x) => x.id === 'p1')) base.push({ id: 'p1', type: 'tip', theme: 'tip', icon: '🐾', text: '', pic: 1 });
-  const hol = (window.Hol ? Hol.active(new Date(), S.holidays) : []).map((id) => { PICS[id] = 1; return { id, type: 'holiday', pic: 1, active: true }; }); // ברכות חג: בכל מקרה, גם בשבת
+  const hol = (() => { try { return window.Hol ? Hol.active(new Date(), S.holidays) : []; } catch { return []; } })().map((id) => { PICS[id] = 1; return { id, type: 'holiday', pic: 1, active: true }; }); // ברכות חג: בכל מקרה, גם בשבת
   const list = (ct && ct.enabled && ct.rows.length && (shab ? ct.shabbat !== false : okDay(ct.days)) ? [{ type: 'table', id: 'table' }] : []).concat(hol, base);
   const st = $('stage'), el = $('slide');
   if (!list.length) { el.replaceChildren(); return; }
@@ -374,7 +374,7 @@ function isShabbat(now = new Date()) {
   return now >= a && now <= b;
 }
 // מוזיקה נעצרת בשבת ובימי חג (אפשר לבטל את ימי החג בדף הניהול)
-const musicOff = () => isShabbat() || (!!window.Hol && !(S && S.holidays && S.holidays.mute === false) && Hol.isChag(new Date()));
+const musicOff = () => isShabbat() || (!!window.Hol && !(S && S.holidays && S.holidays.mute === false) && ((() => { try { return Hol.isChag(new Date()); } catch { return false; } })()));
 // ---------- מוזיקה ----------
 const audio = new Audio(); let playlist = [], pi = 0, fails = 0;
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1]);

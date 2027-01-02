@@ -2,12 +2,12 @@
 // משמש גם את מסך הטלוויזיה וגם את דף הניהול.
 (function (g) {
   const DAY = 864e5, IN_MIN = 30, OUT_MIN = 42, START_HOUR = 6; // ברכת החג מוצגת מ-06:00 בבוקר של יום החג, // כמו בשבת: 30 דקות לפני השקיעה בערב החג, 42 דקות אחריה במוצאי החג
-  const HEB = new Intl.DateTimeFormat('en-u-ca-hebrew', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
+  let HEB = null; try { HEB = new Intl.DateTimeFormat('en-u-ca-hebrew', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }); } catch { /* דפדפן ישן בלי לוח עברי: החגים לא יופיעו, שבת ושקיעה ממשיכים לעבוד */ }
   const cache = new Map();
   function heb(u) {
     let r = cache.get(u); if (r) return r;
-    const p = {}; for (const x of HEB.formatToParts(new Date(u + 12 * 36e5))) p[x.type] = x.value;
-    r = { d: +p.day, m: p.month, y: p.year }; cache.set(u, r); return r;
+    const p = {}; try { for (const x of HEB.formatToParts(new Date(u + 12 * 36e5))) p[x.type] = x.value; } catch { /* אין תמיכה */ }
+    r = { d: +p.day || 0, m: p.month || '', y: p.year || '' }; cache.set(u, r); return r;
   }
   const uOf = (dt) => Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()); // יום אזרחי מקומי -> חצות UTC של אותו תאריך
   const ymd = (u) => { const t = new Date(u); return [t.getUTCFullYear(), t.getUTCMonth(), t.getUTCDate()]; };
