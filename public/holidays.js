@@ -78,6 +78,7 @@
   }
   function isChag(now) { // מכניסת החג עד צאתו (ימי טוב בלבד)
     const t = uOf(now), ms = now.getTime();
+    if (info(t + DAY).keys.includes('atzmaut') && ms <= sun(t) + OUT_MIN * 6e4) return true; // יום הזיכרון: בלי מוזיקה מהבוקר ועד צאתו, וביום העצמאות המוזיקה חוזרת
     return (info(t).yt && ms <= sun(t) + OUT_MIN * 6e4) || (info(t + DAY).yt && ms >= sun(t) - IN_MIN * 6e4);
   }
   function next(key, now) { // התאריך הקרוב של החג (או הנוכחי): { first, last } כחצות UTC, או null
