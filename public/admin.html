@@ -47,6 +47,7 @@
   .foot { text-align:center; font-size:14px; color:var(--mut); } .foot a { color:var(--blue); text-decoration:none; font-weight:600; }
   #login { max-width:380px; margin:60px auto 0; text-align:center; } #login h2 { justify-content:center; } #login input { text-align:center; }
   #msg { position:fixed; bottom:84px; inset-inline:16px; max-width:420px; margin-inline:auto; background:#1c1e21; color:#fff; padding:12px; border-radius:10px; text-align:center; display:none; z-index:9; box-shadow:0 4px 14px #0004; }
+  .hbrow { display:flex; align-items:center; gap:10px; margin-top:10px; font-size:15px; color:var(--mut); font-weight:600; } .hbrow input { width:78px; text-align:center; padding:8px; }
   .hide { display:none !important; }
 </style>
 </head>
@@ -78,6 +79,14 @@
     <div id="slides"></div>
     <button class="sec" id="addslide">+ שקופית חדשה</button>
     <p class="hint">טיפ ו"הידעת" מקבלים כותרת קבועה. בשקופית מותאמת אפשר לכתוב כותרת משלך.</p>
+  </div>
+
+  <div class="card">
+    <h2><i>🕎</i>חגי ישראל</h2>
+    <p class="hint" style="margin-top:0">ברכות החג מוצגות אוטומטית לפי הלוח העברי, וחוזרות בכל שנה. הן נעלמות בסיום החג, ואין צורך לעדכן תאריכים.</p>
+    <div id="hols" style="margin-top:12px"></div>
+    <label class="check"><input type="checkbox" id="holmute"> להפסיק את המוזיקה בימי חג, כמו בשבת</label>
+    <p class="hint">המוזיקה נעצרת מכניסת החג ועד צאתו: ראש השנה, יום כיפור, היום הראשון והאחרון של סוכות ופסח, שבועות, פורים ויום העצמאות. בחול המועד היא ממשיכה.</p>
   </div>
 
   <div class="card">
@@ -127,6 +136,7 @@
 </main>
 <div id="msg"></div>
 
+<script src="/holidays.js?v=1"></script>
 <script>
 const $ = (i) => document.getElementById(i);
 const DN = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
@@ -171,6 +181,21 @@ function ctRow(r) {
   w.append(el('label', {}, 'שם האזור'), n, el('label', {}, 'ימי ניקיון באזור'), days, el('div', { className: 'row' }, el('span'), el('button', { className: 'del', textContent: 'מחיקה', onclick: () => w.remove() })));
   return w;
 }
+function holRange(k) {
+  const n = window.Hol && Hol.next(k, new Date()); if (!n) return '';
+  const f = (u, y) => new Date(u).toLocaleDateString('he-IL', { timeZone: 'UTC', day: 'numeric', month: 'long', ...(y ? { year: 'numeric' } : {}) });
+  const cross = new Date(n.first).getUTCFullYear() !== new Date(n.last).getUTCFullYear();
+  return 'התאריך הקרוב: ' + (n.first === n.last ? f(n.first, 1) : cross ? f(n.first, 1) + ' עד ' + f(n.last, 1) : f(n.first) + ' עד ' + f(n.last, 1)) + ' (החג מתחיל בערב שלפני)';
+}
+function holRow(d, cfg) {
+  const c = Hol.cfgOf(cfg, d.key), w = el('div', { className: 'item' }); w.dataset.k = d.key;
+  const on = el('input', { type: 'checkbox', checked: c.on, className: 'hon' });
+  w.append(el('label', { className: 'check', style: 'margin-top:0;font-weight:700' }, on, ' ' + d.name));
+  if (d.before !== null) w.append(el('div', { className: 'hbrow' }, el('span', {}, 'להתחיל להציג'), el('input', { type: 'number', className: 'hb', min: 0, max: 30, value: c.before }), el('span', {}, 'ימים לפני החג')));
+  else w.append(el('p', { className: 'hint', style: 'margin-top:8px' }, d.key === 'hanukkah' ? 'מתחיל בשקיעה של ערב החג, ומחליף נר בכל שקיעה עד הנר השמיני.' : 'מתחיל רק אחרי שיום הזיכרון נגמר, ונעלם בסיום היום.'));
+  w.append(el('p', { className: 'hint', style: 'margin-top:8px' }, holRange(d.key)));
+  return w;
+}
 function fill() {
   const ct = D.cleanTable || { rows: [] };
   $('cten').checked = !!ct.enabled; $('cttitle').value = ct.title || ''; $('ctphone').value = ct.phone || '';
@@ -180,6 +205,7 @@ function fill() {
   $('cname').value = D.contactName || ''; $('cphone').value = D.contactPhone || '';
   $('mon').checked = !!D.music?.enabled; $('vol').value = D.music?.volume ?? 40; $('vol-v').textContent = $('vol').value;
   $('utext').value = D.urgent?.text || ''; $('uactive').checked = !!D.urgent?.active;
+  $('hols').replaceChildren(...Hol.DEFS.map((d) => holRow(d, D.holidays))); $('holmute').checked = !D.holidays || D.holidays.mute !== false;
   $('anns').replaceChildren(...D.announcements.map(annRow));
   $('slides').replaceChildren(...D.slides.map(slideRow));
   $('days').replaceChildren(...DN.map((n, i) => el('label', {}, el('input', { type: 'checkbox', value: i, checked: D.cleaning.days.includes(i) }), n)));
@@ -189,6 +215,7 @@ function collect() {
   return {
     buildingName: $('bname').value, city: $('city').value, showWeather: $('showWeather').checked, showNews: $('showNews').checked, rotateSeconds: $('rot').value,
     shabbatModel: 2,
+    holidays: { mute: $('holmute').checked, items: Object.fromEntries([...$('hols').children].map((w) => [w.dataset.k, Object.assign({ on: w.querySelector('.hon').checked }, w.querySelector('.hb') ? { before: w.querySelector('.hb').value } : {})])) },
     cleanTable: { enabled: $('cten').checked, shabbat: $('ctdays').querySelector('.sw').checked, days: [...$('ctdays').querySelectorAll('input:checked:not(.sw)')].map((c) => +c.value), title: $('cttitle').value, phone: $('ctphone').value, rows: [...$('ctrows').children].map((w) => ({ name: w.querySelector('.ctn').value, days: [...w.querySelectorAll('input[type=checkbox]:checked')].map((c) => +c.value) })) },
     contactName: $('cname').value, contactPhone: $('cphone').value,
     music: { enabled: $('mon').checked, volume: +$('vol').value },

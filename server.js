@@ -15,6 +15,7 @@ const DEFAULTS = {
   showWeather: true,
   showNews: true,
   rotateSeconds: 20,
+  shabbatModel: 2,
   cleanTable: {
     shabbat: true, enabled: true, title: 'שירותי ניקיון וגינון - impact', phone: '050-6556653',
     rows: [
@@ -28,7 +29,9 @@ const DEFAULTS = {
   contactName: '',
   contactPhone: '',
   music: { enabled: true, volume: 40 },
+  holidays: { mute: true, items: { rosh: { on: true, before: 3 }, kippur: { on: true, before: 3 }, sukkot: { on: true, before: 3 }, hanukkah: { on: true }, purim: { on: true, before: 3 }, pesach: { on: true, before: 5 }, atzmaut: { on: true }, shavuot: { on: true, before: 3 } } },
   slides: [
+    { id: 't1', type: 'tip', theme: 'fire', icon: '🧯', title: '', text: 'בדקו אחת לחצי שנה שגלאי העשן בבית תקין ושהסוללה שלו פועלת.', active: true },
     { id: 't6', type: 'tip', theme: 'clean', icon: '🧹', title: '', text: 'שומרים על לובי נקי: זורקים פסולת לפח, ומדווחים לוועד על לכלוך חריג.', active: true },
     { id: 't5', type: 'tip', theme: 'electric', icon: '⚡', title: '', text: 'לחצו אחת לחודש על כפתור הבדיקה (TEST) במפסק המגן (הפחת) בלוח החשמל. אם החשמל לא נותק, הזמינו חשמלאי.', active: true },
     { id: 'f1', type: 'fact', theme: 'sea', icon: '🐙', title: '', text: 'לתמנון יש שלושה לבבות.', active: true },
@@ -193,6 +196,17 @@ const readBody = (req) => new Promise((ok, no) => {
 });
 const authed = (req) => req.headers['x-admin-password'] === ADMIN_PASSWORD;
 
+// חגי ישראל: לכל חג מתג הצגה, ולחלק מהם "כמה ימים לפני החג להתחיל להציג" (0 עד 30)
+function cleanHolidays(h, old) {
+  const base = DEFAULTS.holidays, src = h && typeof h === 'object' ? h : (old || base), items = {};
+  for (const k of Object.keys(base.items)) {
+    const it = (src.items && src.items[k]) || {}, def = base.items[k];
+    items[k] = { on: it.on !== false };
+    if (def.before !== undefined) { const n = Math.round(Number(it.before)); items[k].before = Number.isFinite(n) && it.before !== '' && it.before !== null ? Math.min(30, Math.max(0, n)) : def.before; }
+  }
+  return { mute: src.mute !== false, items };
+}
+
 function clean(b, old) {
   const s = (v, n) => String(v ?? '').slice(0, n);
   return {
@@ -212,6 +226,7 @@ function clean(b, old) {
     contactPhone: s(b.contactPhone, 30),
     music: { enabled: !!b.music?.enabled, volume: Number.isFinite(Number(b.music?.volume)) ? Math.min(100, Math.max(0, Number(b.music.volume))) : 40 },
     shabbatModel: 2,
+    holidays: cleanHolidays(b.holidays, old.holidays),
     slides: (Array.isArray(b.slides) ? b.slides : []).slice(0, 100).map((x, i) => ({ id: s(x.id || i, 40), type: ['tip', 'fact', 'custom'].includes(x.type) ? x.type : 'custom', title: s(x.title, 60), icon: s(x.icon, 8), theme: ['electric','water','clean','recycle','fire','health','nature','honey','space','sea'].includes(x.theme) ? x.theme : '', text: s(x.text, 500), active: !!x.active, shabbat: !!x.shabbat, days: (b.shabbatModel !== 2 && x.shabbat) ? [] : dayList(x.days) })).filter((x) => x.text.trim()),
     cleaning: {
       enabled: b.cleaning?.enabled !== false,
