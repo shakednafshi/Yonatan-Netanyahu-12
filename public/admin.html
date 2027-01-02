@@ -98,14 +98,16 @@
     </div>
   </div>
 
-  <div class="card">
-    <h2><i>🧹</i>טבלת ניקיון וגינון (שקופית)</h2>
+  <div class="card coll">
+    <div class="chead" role="button" tabindex="0" aria-expanded="false"><h2><i>🧹</i>טבלת ניקיון וגינון <small class="cnt" id="ct-n"></small></h2><span class="tgl">▾</span></div>
+    <div class="cbody hide">
     <label class="check"><input type="checkbox" id="cten"> להציג את הטבלה במסך</label>
     <label>כותרת</label><input type="text" id="cttitle">
     <label>טלפון חברת הניקיון</label><input type="text" id="ctphone">
     <label style="margin-top:12px">ימים שבהם הטבלה מוצגת</label><div class="days" id="ctdays"></div>
     <div id="ctrows" style="margin-top:12px"></div>
     <button class="sec" id="ctadd">+ אזור חדש</button>
+    </div>
   </div>
 
   <div class="card">
@@ -241,8 +243,8 @@ $('add').onclick = () => { const r = annRow({ id: 'n' + Date.now(), text: '', ac
 $('addslide').onclick = () => { const r = slideRow({ id: 's' + Date.now(), type: 'tip', text: '', active: true }); $('slides').append(r); r.querySelector('textarea').focus(); };
 $('ctadd').onclick = () => { const r = ctRow({ name: '', days: [] }); $('ctrows').append(r); r.querySelector('.ctn').focus(); };
 document.querySelectorAll('.card.coll').forEach((c) => { const h = c.querySelector('.chead'), b = c.querySelector('.cbody'); const t = () => { const o = h.getAttribute('aria-expanded') !== 'true'; h.setAttribute('aria-expanded', o); b.classList.toggle('hide', !o); }; h.onclick = t; h.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); t(); } }; });
-const counts = () => { $('anns-n').textContent = '(' + $('anns').children.length + ')'; $('slides-n').textContent = '(' + $('slides').children.length + ')'; };
-new MutationObserver(counts).observe($('anns'), { childList: true }); new MutationObserver(counts).observe($('slides'), { childList: true });
+const counts = () => { $('ct-n').textContent = '(' + $('ctrows').children.length + ')'; $('anns-n').textContent = '(' + $('anns').children.length + ')'; $('slides-n').textContent = '(' + $('slides').children.length + ')'; };
+new MutationObserver(counts).observe($('anns'), { childList: true }); new MutationObserver(counts).observe($('slides'), { childList: true }); new MutationObserver(counts).observe($('ctrows'), { childList: true });
 $('vol').oninput = () => { $('vol-v').textContent = $('vol').value; };
 $('out').onclick = (e) => { e.preventDefault(); localStorage.removeItem('lobbyPw'); location.reload(); };
 $('save').onclick = async () => { try { D = await api('POST', collect()); fill(); toast('נשמר! המסך יתעדכן תוך חצי דקה ✅'); } catch { toast('השמירה נכשלה'); } };
